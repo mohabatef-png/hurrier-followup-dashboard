@@ -629,6 +629,7 @@ textarea#clip{position:fixed;left:-9999px;}
         <th onclick="sc('phone')" id="th-phone"> PHONE     <span class="ico">↕</span></th>
         <th onclick="sc('bal')"   id="th-bal">   BALANCE   <span class="ico">↕</span></th>
         <th onclick="sc('veh')"   id="th-veh">   VEHICLE TYPE <span class="ico">↕</span></th>
+        <th onclick="sc('fr')"    id="th-fr">    FOOD READY <span class="ico">↕</span></th>
         <th onclick="sc('s')"     id="th-s">     STATUS    <span class="ico">↕</span></th>
         <th onclick="sc('z')"     id="th-z">     ZONE      <span class="ico">↕</span></th>
         <th onclick="sc('cash')"  id="th-cash">  PAYMENT   <span class="ico">↕</span></th>
@@ -1460,6 +1461,13 @@ function sc(k){
 }
 
 // ── TABLE ────────────────────────────────────────────────
+function frFmt(o){
+  if(!o.fr) return '<span class="td-nocourier">—</span>';
+  const t=new Date(o.fr);
+  const hm=t.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+  const ago=Math.max(0,Math.round(((o.ts||Date.now())-o.fr)/60000));
+  return `<span style="font-family:var(--mono);font-size:12px;font-weight:600;">${hm}</span> <span style="font-size:11px;color:var(--text2);">(${ago}m ago)</span>`;
+}
 function renderTable(){
   const tb=document.getElementById('tbody');
   const em=document.getElementById('empty');
@@ -1484,6 +1492,7 @@ function renderTable(){
         :`<span class="td-nocourier">—</span>`}</td>
       <td>${balFmt(o)}</td>
       <td>${vehBadge(o)}</td>
+      <td>${frFmt(o)}</td>
       <td>${sbadge(o.s)}</td>
       <td style="font-size:13px;color:var(--text2);white-space:nowrap">${o.z||'—'}</td>
       <td>${o.cash
@@ -1548,7 +1557,7 @@ function orderCopyText(o){
   const dm=o.dm!==null&&o.dm!==undefined?(o.dm<0?'-'+Math.abs(o.dm)+'min':'+'+o.dm+'min'):'—';
   const payment=o.cash?'Cash':'Visa';
   const bal=(o.bal===null||o.bal===undefined)?'—':fmtMoney(o.bal);
-  return `Order: ${o.id}\nVendor: ${o.v||'—'}\nCourier: ${o.c||'No courier'}${o.stackCount>=2?' (stacked x'+o.stackCount+')':''}\nRider status: ${o.rs||'—'}\nPhone: ${o.phone||'—'}\nBalance: ${bal}\nVehicle: ${o.veh||'—'}\nStatus: ${o.s||'—'}\nZone: ${o.z||'—'}\nDelay: ${dm}\nPayment: ${payment}`;
+  return `Order: ${o.id}\nVendor: ${o.v||'—'}\nCourier: ${o.c||'No courier'}${o.stackCount>=2?' (stacked x'+o.stackCount+')':''}\nRider status: ${o.rs||'—'}\nPhone: ${o.phone||'—'}\nBalance: ${bal}\nVehicle: ${o.veh||'—'}\nFood ready: ${o.fr?new Date(o.fr).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'—'}\nStatus: ${o.s||'—'}\nZone: ${o.z||'—'}\nDelay: ${dm}\nPayment: ${payment}`;
 }
 
 // ── COPY ROW ─────────────────────────────────────────────────
