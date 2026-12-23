@@ -115,6 +115,7 @@ body{font-family:var(--sans);background:var(--bg);color:var(--text);font-size:14
 .stat-card.active .stat-num.c-picked_up{color:#0066ff;}
 .stat-card.active .stat-num.c-near_dropoff{color:#00c853;}
 .stat-card.active .stat-num.c-accepted{color:#9c27b0;}
+.stat-num.c-food_ready,.stat-card.active .stat-num.c-food_ready{color:#e11d48;}
 .stat-label{font-size:11px;color:var(--text2);font-weight:600;}
 
 /* ── SEARCHABLE SELECT ── */
@@ -629,7 +630,7 @@ textarea#clip{position:fixed;left:-9999px;}
         <th onclick="sc('phone')" id="th-phone"> PHONE     <span class="ico">↕</span></th>
         <th onclick="sc('bal')"   id="th-bal">   BALANCE   <span class="ico">↕</span></th>
         <th onclick="sc('veh')"   id="th-veh">   VEHICLE TYPE <span class="ico">↕</span></th>
-        <th onclick="sc('fr')"    id="th-fr">    FOOD READY <span class="ico">↕</span></th>
+        <th onclick="sc('fr')"    id="th-fr">    FOOD IS READY AT <span class="ico">↕</span></th>
         <th onclick="sc('s')"     id="th-s">     STATUS    <span class="ico">↕</span></th>
         <th onclick="sc('z')"     id="th-z">     ZONE      <span class="ico">↕</span></th>
         <th onclick="sc('cash')"  id="th-cash">  PAYMENT   <span class="ico">↕</span></th>
@@ -736,7 +737,9 @@ const TABS = [
   {k:'picked_up',   lbl:'Picked Up'},
   {k:'near_dropoff',lbl:'Near Dropoff'},
   {k:'accepted',    lbl:'Accepted'},
+  {k:'food_ready',  lbl:'Orders with food is ready'},
 ];
+const tabMatch=(o,k)=>k==='food_ready'?!!o.fr:o._s===k;
 
 // ── STATE ───────────────────────────────────────────────
 let all=[], fil=[], tab='all', sKey='dm', sDir=1, cdT=null, cds=180, stackedOnly=false, cashBlockOnly=false, delayedOnly=false, colSort=false;
@@ -1127,7 +1130,7 @@ function applyFilters(){
   const tpl  =selVals['tpl']||'';
 
   fil=all.filter(o=>{
-    if(tab!=='all' && o._s!==tab) return false;
+    if(tab!=='all' && !tabMatch(o,tab)) return false;
     if(delayedOnly && !isLate(o)) return false;
     if(q && !`${o.id} ${o.v} ${o.c} ${o.z} ${o.phone}`.toLowerCase().includes(q)) return false;
     if(zone && o.z!==zone) return false;
@@ -1197,7 +1200,7 @@ function renderStats(){
   }
 
   const counts={all:all.filter(pass).length};
-  TABS.slice(1).forEach(t=>counts[t.k]=all.filter(o=>o._s===t.k&&pass(o)).length);
+  TABS.slice(1).forEach(t=>counts[t.k]=all.filter(o=>tabMatch(o,t.k)&&pass(o)).length);
 
   document.getElementById('stats-row').innerHTML=TABS.map(t=>`
     <div class="stat-card${tab===t.k?' active':''}" onclick="setTab('${t.k}')">
@@ -1238,7 +1241,7 @@ function renderInsights(){
 
   // every active filter EXCEPT the one being displayed, so cards stay usable for switching
   function pass(o, skip){
-    if(skip!=='delay' && tab!=='all' && o._s!==tab) return false;
+    if(skip!=='delay' && tab!=='all' && !tabMatch(o,tab)) return false;
     if(skip!=='delay' && delayedOnly && !isLate(o)) return false;
     if(q && !`${o.id} ${o.v} ${o.c} ${o.z} ${o.phone}`.toLowerCase().includes(q)) return false;
     if(skip!=='zone'  && zone  && o.z!==zone) return false;
@@ -1277,7 +1280,7 @@ function renderInsights(){
 
   // orders that already passed their deadline, per order status
   document.getElementById('ins-delay').innerHTML=TABS.slice(1).map(t=>{
-    const n=all.filter(o=>o._s===t.k && isLate(o) && pass(o,'delay')).length;
+    const n=all.filter(o=>tabMatch(o,t.k) && isLate(o) && pass(o,'delay')).length;
     const on=delayedOnly && tab===t.k;
     if(!n && !on) return `<div class="ins-chip ins-dcard off"><span class="dn">0</span><span class="st">${t.lbl}</span></div>`;
     return `
@@ -1314,7 +1317,7 @@ function renderVStats(){
   const tpl  =selVals['tpl']||'';
 
   function pass(o){
-    if(tab!=='all' && o._s!==tab) return false;
+    if(tab!=='all' && !tabMatch(o,tab)) return false;
     if(delayedOnly && !isLate(o)) return false;
     if(q && !`${o.id} ${o.v} ${o.c} ${o.z} ${o.phone}`.toLowerCase().includes(q)) return false;
     if(zone && o.z!==zone) return false;
@@ -1368,7 +1371,7 @@ function renderRStats(){
   const tpl  =selVals['tpl']||'';
 
   function pass(o){
-    if(tab!=='all' && o._s!==tab) return false;
+    if(tab!=='all' && !tabMatch(o,tab)) return false;
     if(delayedOnly && !isLate(o)) return false;
     if(q && !`${o.id} ${o.v} ${o.c} ${o.z} ${o.phone}`.toLowerCase().includes(q)) return false;
     if(zone && o.z!==zone) return false;
@@ -1417,7 +1420,7 @@ function renderCBStats(){
   const tpl  =selVals['tpl']||'';
 
   function pass(o){
-    if(tab!=='all' && o._s!==tab) return false;
+    if(tab!=='all' && !tabMatch(o,tab)) return false;
     if(delayedOnly && !isLate(o)) return false;
     if(q && !`${o.id} ${o.v} ${o.c} ${o.z} ${o.phone}`.toLowerCase().includes(q)) return false;
     if(zone && o.z!==zone) return false;
@@ -1466,7 +1469,14 @@ function frFmt(o){
   const t=new Date(o.fr);
   const hm=t.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
   const ago=Math.max(0,Math.round(((o.ts||Date.now())-o.fr)/60000));
-  return `<span style="font-family:var(--mono);font-size:12px;font-weight:600;">${hm}</span> <span style="font-size:11px;color:var(--text2);">(${ago}m ago)</span>`;
+  // <2m neutral, 2-4m yellow, >4m red
+  let bg='#ecfdf5',fg='#047857',bd='#a7f3d0';
+  if(ago>4){bg='#fee2e2';fg='#b91c1c';bd='#fca5a5';}
+  else if(ago>=2){bg='#fef3c7';fg='#b45309';bd='#fcd34d';}
+  return `<div style="display:inline-flex;align-items:center;gap:8px;white-space:nowrap;">
+    <span style="font-family:var(--mono);font-size:13px;font-weight:700;color:var(--text);">${hm}</span>
+    <span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:${bg};color:${fg};border:1px solid ${bd};">${ago}m ago</span>
+  </div>`;
 }
 function renderTable(){
   const tb=document.getElementById('tbody');
