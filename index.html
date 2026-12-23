@@ -737,7 +737,7 @@ const TABS = [
   {k:'picked_up',   lbl:'Picked Up'},
   {k:'near_dropoff',lbl:'Near Dropoff'},
   {k:'accepted',    lbl:'Accepted'},
-  {k:'food_ready',  lbl:'Orders with food is ready'},
+  {k:'food_ready',  lbl:'Ready and not picked up'},
 ];
 const tabMatch=(o,k)=>k==='food_ready'?(!!o.fr&&o._s!=='left_pickup'&&o._s!=='picked_up'&&o._s!=='near_dropoff'):o._s===k;
 
@@ -1567,7 +1567,7 @@ function orderCopyText(o){
   const dm=o.dm!==null&&o.dm!==undefined?(o.dm<0?'-'+Math.abs(o.dm)+'min':'+'+o.dm+'min'):'—';
   const payment=o.cash?'Cash':'Visa';
   const bal=(o.bal===null||o.bal===undefined)?'—':fmtMoney(o.bal);
-  return `Order: ${o.id}\nVendor: ${o.v||'—'}\nCourier: ${o.c||'No courier'}${o.stackCount>=2?' (stacked x'+o.stackCount+')':''}\nRider status: ${o.rs||'—'}\nPhone: ${o.phone||'—'}\nBalance: ${bal}\nVehicle: ${o.veh||'—'}\nFood ready: ${o.fr?new Date(o.fr).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'—'}\nStatus: ${o.s||'—'}\nZone: ${o.z||'—'}\nDelay: ${dm}\nPayment: ${payment}`;
+  return `Order: ${o.id}\nVendor: ${o.v||'—'}\nCourier: ${o.c||'No courier'}${o.stackCount>=2?' (stacked x'+o.stackCount+')':''}\nRider status: ${o.rs||'—'}\nPhone: ${o.phone||'—'}\nBalance: ${bal}\nVehicle: ${o.veh||'—'}\nFOOD IS READY AT: ${o.fr?new Date(o.fr).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'—'}\nStatus: ${o.s||'—'}\nZone: ${o.z||'—'}\nDelay: ${dm}\nPayment: ${payment}`;
 }
 
 // ── COPY ROW ─────────────────────────────────────────────────
