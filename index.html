@@ -317,7 +317,7 @@ td{padding:12px 14px;vertical-align:middle;text-align:center;}
 #btn-cashblock.on{background:var(--red-bg);border-color:var(--red-b);color:var(--red);}
 
 /* ── mart-issue flags + captain log ── */
-.iss-cell{display:flex;flex-wrap:wrap;gap:4px;align-items:center;min-width:170px;max-width:260px;}
+.iss-cell{display:flex;flex-wrap:wrap;gap:4px;align-items:center;min-width:120px;max-width:260px;}
 .iss-rd{background:#eef2ff;color:#3730a3;border-color:#c7d2fe;}
 .iss-lg{background:#f5f3ff;color:#5b21b6;border-color:#ddd6fe;}
 .iss-sp{background:#f0f9ff;color:#075985;border-color:#bae6fd;}
@@ -672,7 +672,9 @@ textarea#clip{position:fixed;left:-9999px;}
         <th onclick="sc('s')"     id="th-s">     STATUS    <span class="ico">↕</span></th>
         <th onclick="sc('z')"     id="th-z">     ZONE      <span class="ico">↕</span></th>
         <th onclick="sc('cash')"  id="th-cash">  PAYMENT   <span class="ico">↕</span></th>
-        <th style="min-width:190px;">MART ISSUE</th>
+        <th style="min-width:170px;">MART ISSUE</th>
+        <th style="min-width:150px;">RIDER ISSUE</th>
+        <th style="min-width:120px;">ORDER INFO</th>
         <th style="width:100px;text-align:center;">COPY DATA</th>
       </tr>
     </thead>
@@ -1562,7 +1564,7 @@ function renderTable(){
         ? '<span class="pay-cash">💵 Cash</span>'
         : '<span class="pay-visa">💳 Visa</span>'
       }</td>
-      <td>${followCell(o)}</td>
+      ${followCells(o)}
       <td>
         <button onclick="copyRow(this)" data-id="${o.id}" data-cash="${o.cash}" style="padding:4px 10px;border-radius:6px;border:1.5px solid var(--border2);background:var(--card);cursor:pointer;font-size:12px;font-weight:600;color:var(--text2);font-family:var(--sans);transition:all .13s;" onmouseover="this.style.background='var(--bg)'" onmouseout="this.style.background='var(--card)'">Copy</button>
       </td>
@@ -2192,17 +2194,18 @@ document.addEventListener('click',function(e){
 // a PREVIOUS rider gave this order back because of the mart (classified by the bookmarklet, w === 'm')
 function martDropOf(o){ const l=o.ul||[]; for(let i=l.length-1;i>=0;i--){ if(l[i]&&dropWho(l[i])==='m') return l[i]; } return null; }
 function prevRiderNote(o){ const d=martDropOf(o); if(!d) return ''; const why=String(d.r||d.it||'mart').replace(/^Vendor\s*-\s*/i,''); return `<span style="display:block;white-space:normal;max-width:240px;font-size:11px;line-height:1.3;margin:2px 0 0 2px;color:#9a3412">↩ Previous rider re-dispatched it: <b>${esc(why)}</b></span>`; }
-function flagBadge(o, k){
+function flagBadge(o, k, sub){
   const c = casesMap[o.id] || {};
   const now = o.ts || Date.now();
   if(k==='undispatched'){
-    const l = o.ul || [];
+    const l = sub ? sub.l : (o.ul || []);
+    const cnt = sub ? sub.l.length : o.ud;
     const held = Math.round(l.reduce((a,x)=>a+(Number(x.h)||0),0));
     const man = l.filter(x=>x.m).length;
     const kind = !l.length ? '' : (man===l.length ? ' · manual' : (man ? ' · manual+auto' : ' · auto'));
     const lines = l.slice(-3).map(x=>`<span class="ud-note">${esc(x.n||'?')} · held ${x.h}m · ${x.it?esc(x.it):(x.m?'manual':'auto')}${x.r?' · '+esc(x.r):''} · <b>${({m:'mart',s:'system',o:'order',u:'unclassified',r:'rider'})[dropWho(x)]||'rider'}</b></span>`).join('');
-    const uid = String(o.id).replace(/[^0-9A-Za-z_-]/g,'');
-    return `<span class="ud-wrap${udOpen.has(uid)?' open':''}" data-ud="${uid}"><span class="iss-b iss-ud" style="cursor:pointer" title="Tap for details. A rider accepted this order and it was then returned to the queue (undispatch). Counts only accepted orders, not offers that were ignored">🔄 Undispatched ×${o.ud}${l.length?' · held '+held+'m':''}${kind} <span class="caret">▾</span></span><span class="ud-list">${lines}</span></span>`;
+    const uid = String(o.id).replace(/[^0-9A-Za-z_-]/g,'')+(sub?sub.col:'');
+    return `<span class="ud-wrap${udOpen.has(uid)?' open':''}" data-ud="${uid}"><span class="iss-b iss-ud" style="cursor:pointer" title="Tap for details. A rider accepted this order and it was then returned to the queue (undispatch). Counts only accepted orders, not offers that were ignored">🔄 Undispatched ×${cnt}${l.length?' · held '+held+'m':''}${kind} <span class="caret">▾</span></span><span class="ud-list">${lines}</span></span>`;
   }
   if(k==='re_delivery'){
     const t = o.rdt ? ' · from '+tlFmt(o.rdt) : '';
@@ -2231,21 +2234,50 @@ function flagBadge(o, k){
   return `<span class="iss-b iss-nr" title="Rider reached the mart and the order was not ready (or became ready only after he arrived). Counted from his arrival">⏳ Late preparation · ${w}m</span>${prevRiderNote(o)}`;
 }
 
-function followCell(o){
-  if(!TRACK_ON && !o.rd && !(o.ud>0) && !(o.sp&&o.sp.length>1) && !o.lg) return '<span class="td-nocourier">—</span>';
+const RIDER_SIDE = ['rider_issue','rider_forgot','rider_no_show','rider_vehicle'];
+// which column a flag belongs to: m = MART ISSUE, r = RIDER ISSUE, i = ORDER INFO
+function flagCol(o,k){
+  const c = casesMap[o.id] || {};
+  if(k==='rider_late') return 'r';
+  if(k==='mart_suspect' || k==='mart_not_ready') return 'm';
+  if(k==='rider_pickup') return (c.rc || RIDER_SIDE.indexOf(c.reason)>=0) ? 'r' : 'm';   // neutral = mart until the captain confirms a rider cause
+  if(k==='re_delivery'){ if(RIDER_SIDE.indexOf(c.reason)>=0) return 'r'; if(c.reason==='item_change') return 'i'; return 'm'; }   // mart until the captain says otherwise
+  return 'i';
+}
+function followCols(o){
+  const out = {m:'', r:'', i:''};
   const c = casesMap[o.id];
   const open = c && (o._s==='accepted' || o._s==='near_pickup' || o.rd || o.ud>0);
-  const fl = caseFlags(o);
   const done = open && c.reason;
-  const spChip = largeChip(o) + splitChip(o);
-  if(!fl.length && !done && !spChip) return '<span class="td-nocourier">—</span>';
-  let h = spChip + fl.map(k=>flagBadge(o,k)).join('');
+  caseFlags(o).forEach(k=>{
+    if(k==='undispatched'){
+      const l = o.ul || [];
+      if(!l.length){ out.i += flagBadge(o,k); return; }
+      const g = {m:[], r:[], i:[]};
+      l.forEach(x=>{ const w=dropWho(x); g[w==='m'?'m':(w==='r'?'r':'i')].push(x); });
+      ['m','r','i'].forEach(col=>{ if(g[col].length) out[col] += flagBadge(o,k,{l:g[col],col:col}); });
+      return;
+    }
+    out[flagCol(o,k)] += flagBadge(o,k);
+  });
+  out.i = largeChip(o) + splitChip(o) + out.i;
+  let dn = '';
   if(done){
     const r = REASONS_UI[c.reason];
-    h += `<span class="iss-done" title="${esc(c.note||'')}">✔ ${esc(r?r[0]:c.reason)} · ${esc((c.captain||'').split('@')[0])}</span>`;
+    dn = `<span class="iss-done" title="${esc(c.note||'')}">✔ ${esc(r?r[0]:c.reason)} · ${esc((c.captain||'').split('@')[0])}</span>`;
   }
-  h += `<button class="iss-log" data-id="${esc(o.id)}" onclick="openLog(this.dataset.id)">${done?'Edit':'Log cause'}</button>`;
-  return `<div class="iss-cell">${h}</div>`;
+  const first = out.m ? 'm' : (out.r ? 'r' : (out.i ? 'i' : (dn ? 'm' : '')));
+  if(first){
+    const btn = `<button class="iss-log" data-id="${esc(o.id)}" onclick="openLog(this.dataset.id)">${done?'Edit':'Log cause'}</button>`;
+    out[first] += dn + btn;
+  }
+  return out;
+}
+function followCells(o){
+  const dash = '<span class="td-nocourier">—</span>';
+  if(!TRACK_ON && !o.rd && !(o.ud>0) && !(o.sp&&o.sp.length>1) && !o.lg) return `<td>${dash}</td><td>${dash}</td><td>${dash}</td>`;
+  const f = followCols(o);
+  return ['m','r','i'].map(k=>`<td>${f[k]?`<div class="iss-cell">${f[k]}</div>`:dash}</td>`).join('');
 }
 
 function updateIssueBtn(){
