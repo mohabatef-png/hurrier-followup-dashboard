@@ -2306,6 +2306,29 @@ async function saveLog(){
   }
 }
 
+// ── tap-to-explain: phones have no hover, so tapping anything that has a title shows it in a small bubble ──
+(function(){
+  if(!window.matchMedia || !matchMedia('(hover: none)').matches) return;
+  const tip=document.createElement('div');
+  tip.style.cssText='position:fixed;z-index:2147483000;display:none;max-width:260px;background:#1f2937;color:#fff;font:12px/1.45 system-ui,sans-serif;padding:8px 10px;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.3);white-space:normal;text-align:left';
+  document.body.appendChild(tip);
+  let tm=null;
+  const hide=()=>{ tip.style.display='none'; clearTimeout(tm); };
+  document.addEventListener('click',e=>{
+    if(tip.contains(e.target)){ hide(); return; }
+    const t=e.target.closest&&e.target.closest('[title]');
+    if(!t || t.closest('button,a,input,select,textarea,[data-udt],[data-lost],[data-ns],[data-copy],.ud-wrap,.btn')){ hide(); return; }
+    const txt=t.getAttribute('title'); if(!txt){ hide(); return; }
+    tip.textContent=txt; tip.style.display='block';
+    const r=t.getBoundingClientRect(), w=tip.offsetWidth, h=tip.offsetHeight;
+    let x=Math.min(Math.max(8,r.left+r.width/2-w/2), innerWidth-w-8);
+    let y=r.bottom+6; if(y+h>innerHeight-8) y=Math.max(8,r.top-h-6);
+    tip.style.left=x+'px'; tip.style.top=y+'px';
+    clearTimeout(tm); tm=setTimeout(hide,7000);
+  },true);
+  window.addEventListener('scroll',hide,{passive:true,capture:true});
+})();
+
 // ── APP BOOT (runs only after access is confirmed) ───────
 function bootApp(){
   initHubUI();
