@@ -1,0 +1,2322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TEST - T-Mart Orders Follow-Up</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#f0f2f5;
+  --card:#fff;
+  --border:#e4e6ea;
+  --border2:#cdd0d8;
+  --text:#1c1e2e;
+  --text2:#5a5f72;
+  --text3:#9ea3b5;
+  --accent:#ff6b2b;
+  --acc-bg:#fff4ef;
+  --acc-dark:#e8501a;
+  --red:#dc2626;   --red-bg:#fef2f2;   --red-b:#fecaca;
+  --ora:#d97706;   --ora-bg:#fffbeb;   --ora-b:#fde68a;
+  --grn:#16a34a;   --grn-bg:#f0fdf4;   --grn-b:#bbf7d0;
+  --blu:#2563eb;   --blu-bg:#eff6ff;   --blu-b:#bfdbfe;
+  --vio:#7c3aed;   --vio-bg:#f5f3ff;   --vio-b:#ddd6fe;
+  --sans:'Inter',system-ui,sans-serif;
+  --mono:'SF Mono','Fira Mono',monospace;
+}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);font-size:14px;-webkit-font-smoothing:antialiased;}
+
+/* ── TOP BAR ── */
+.topbar{
+  background:var(--card);border-bottom:1px solid var(--border);
+  position:sticky;top:0;z-index:100;
+  box-shadow:0 1px 4px rgba(0,0,0,.06);
+}
+.topbar-inner{
+  display:flex;align-items:center;gap:10px;
+  padding:0 20px;height:54px;max-width:100%;
+}
+.brand{display:flex;align-items:center;gap:9px;min-width:0;}
+.brand-ico{
+  width:34px;height:34px;background:var(--accent);border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:17px;flex-shrink:0;overflow:hidden;
+  box-shadow:0 2px 6px rgba(255,107,43,.3);
+}
+.brand-ico img{width:100%;height:100%;object-fit:cover;display:block;}
+.brand-info{min-width:0;overflow:hidden;}
+.brand-name{font-size:14.5px;font-weight:700;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.brand-meta{font-size:11px;color:var(--text2);margin-top:1px;white-space:nowrap;}
+.view-pill{
+  flex-shrink:0;background:var(--blu-bg);color:var(--blu);
+  border:1px solid var(--blu-b);font-size:11px;font-weight:600;
+  padding:2px 9px;border-radius:99px;
+}
+.topbar-meta-mobile{display:none;}
+.topbar-gap{flex:1;}
+.topbar-right{display:flex;align-items:center;gap:7px;flex-shrink:0;}
+
+.live-pill{
+  display:flex;align-items:center;gap:6px;
+  background:var(--bg);border:1px solid var(--border2);
+  padding:5px 11px;border-radius:99px;
+  font-size:11.5px;font-weight:500;color:var(--text2);
+  font-family:var(--mono);white-space:nowrap;
+}
+.live-dot{width:6px;height:6px;border-radius:50%;background:var(--grn);animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(22,163,74,.4)}60%{opacity:.8;box-shadow:0 0 0 4px rgba(22,163,74,0)}}
+
+.btn{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:6px 13px;border-radius:7px;
+  font-size:12.5px;font-weight:600;letter-spacing:-.1px;
+  cursor:pointer;border:1.5px solid var(--border2);
+  background:var(--card);color:var(--text2);
+  font-family:var(--sans);transition:all .13s;
+  white-space:nowrap;
+}
+.btn:hover{background:var(--bg);color:var(--text);}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:#fff;}
+.btn-primary:hover{background:var(--acc-dark);border-color:var(--acc-dark);color:#fff;}
+
+/* ── STAT CARDS ── */
+.stats-row{
+  display:flex;border-bottom:1px solid var(--border2);
+  background:var(--card);overflow-x:auto;
+}
+.stat-card{
+  flex:1;min-width:100px;padding:10px 20px;cursor:pointer;
+  border-right:1px solid var(--border);
+  transition:background .12s;position:relative;
+  text-align:center;
+}
+.stat-card:last-child{border-right:none;}
+.stat-card:hover{background:#fafbfc;}
+.stat-card.active{background:var(--acc-bg);}
+.stat-card.active::after{
+  content:'';position:absolute;bottom:-2px;left:0;right:0;
+  height:2px;background:var(--acc-dark);
+}
+.stat-card.active .stat-num{color:var(--blu);}
+.stat-num{font-size:20px;font-weight:700;letter-spacing:-1px;line-height:1;margin-bottom:3px;}
+.stat-num.c-all{color:var(--accent);}
+.stat-num.c-left_pickup{color:#f59e0b;}
+.stat-num.c-near_pickup{color:#ff4d00;}
+.stat-num.c-picked_up{color:#0066ff;}
+.stat-num.c-near_dropoff{color:#00c853;}
+.stat-num.c-accepted{color:#9c27b0;}
+.stat-card.active .stat-num.c-all{color:var(--accent);}
+.stat-card.active .stat-num.c-left_pickup{color:#f59e0b;}
+.stat-card.active .stat-num.c-near_pickup{color:#ff4d00;}
+.stat-card.active .stat-num.c-picked_up{color:#0066ff;}
+.stat-card.active .stat-num.c-near_dropoff{color:#00c853;}
+.stat-card.active .stat-num.c-accepted{color:#9c27b0;}
+.stat-num.c-food_ready,.stat-card.active .stat-num.c-food_ready{color:#e11d48;}
+.stat-label{font-size:11px;color:var(--text2);font-weight:600;}
+
+/* ── SEARCHABLE SELECT ── */
+.sel-wrap{position:relative;display:inline-block;}
+.sel-wrap select{display:none;}
+.sel-box{
+  display:inline-flex;align-items:center;justify-content:space-between;gap:6px;
+  padding:8px 10px;border:1.5px solid var(--border2);border-radius:7px;
+  font-size:13px;font-family:var(--sans);color:var(--text);
+  background:#fff;cursor:pointer;min-width:100px;white-space:nowrap;
+  transition:border .13s;user-select:none;
+}
+.sel-box:hover{border-color:var(--accent);}
+.sel-box.open{border-color:var(--accent);}
+.sel-box .arr{font-size:9px;color:var(--text3);margin-left:2px;}
+.sel-drop{
+  position:absolute;top:calc(100% + 4px);left:0;z-index:200;
+  background:#fff;border:1.5px solid var(--border2);border-radius:8px;
+  box-shadow:0 4px 20px rgba(0,0,0,.1);min-width:200px;max-width:320px;
+  display:none;flex-direction:column;overflow:hidden;
+}
+.sel-drop.open{display:flex;}
+.sel-search{
+  padding:8px 10px;border:none;border-bottom:1px solid var(--border);
+  font-size:13px;font-family:var(--sans);outline:none;width:100%;
+  background:#fafbfc;
+}
+.sel-opts{max-height:220px;overflow-y:auto;}
+.sel-opt{
+  padding:8px 12px;font-size:13px;cursor:pointer;
+  transition:background .08s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.sel-opt:hover{background:var(--bg);}
+.sel-opt.selected{color:var(--accent);font-weight:600;}
+.sel-opt.hidden{display:none;}
+
+/* ── FILTERS ── */
+.filters-row{
+  background:var(--card);border-bottom:1px solid var(--border);
+  padding:10px 20px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+}
+.search-box{
+  position:relative;flex:1;min-width:180px;max-width:500px;
+}
+.search-box input{
+  width:100%;padding:8px 12px 8px 34px;
+  border:1.5px solid var(--border2);border-radius:7px;
+  font-size:13px;font-family:var(--sans);color:var(--text);
+  background:#fff;outline:none;transition:border .13s;
+}
+.search-box input:focus{border-color:var(--accent);}
+.search-box input::placeholder{color:var(--text3);}
+.search-icon{
+  position:absolute;left:10px;top:50%;transform:translateY(-50%);
+  color:var(--text3);font-size:13px;pointer-events:none;
+}
+
+select.fsel{
+  padding:8px 30px 8px 10px;border:1.5px solid var(--border2);border-radius:7px;
+  font-size:13px;font-family:var(--sans);color:var(--text);
+  background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath fill='%239ea3b5' d='M0 0l5 6 5-6z'/%3E%3C/svg%3E") no-repeat right 10px center;
+  -webkit-appearance:none;appearance:none;outline:none;cursor:pointer;
+  transition:border .13s;
+}
+select.fsel:focus{border-color:var(--accent);}
+
+.results-info{
+  font-size:12px;color:var(--text3);white-space:nowrap;margin-left:auto;
+}
+
+/* ── TABLE ── */
+.tbl-scroll{overflow-x:auto;background:var(--card);}
+table{width:100%;border-collapse:collapse;min-width:1100px;}
+
+thead tr{background:#f8f9fb;border-bottom:1.5px solid var(--border2);}
+thead th{
+  padding:9px 14px;text-align:center;
+  font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.65px;
+  color:var(--text2);cursor:pointer;user-select:none;white-space:nowrap;
+  transition:color .12s;
+}
+thead th:hover{color:var(--text2);}
+thead th.sorted{color:var(--accent);}
+.ico{display:inline-block;margin-left:3px;font-size:10px;opacity:.45;vertical-align:middle;}
+thead th.sorted .ico{opacity:1;}
+
+tbody tr{border-bottom:2px solid rgba(255,107,43,.5);transition:background .07s;}
+tbody tr:hover{background:#f7f8fa;}
+tbody tr:last-child{border-bottom:none;}
+td{padding:12px 14px;vertical-align:middle;text-align:center;}
+
+.td-order{font-weight:700;font-size:13.5px;letter-spacing:-.2px;}
+.td-vendor{font-size:13px;color:var(--text);line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px;}
+.td-dl{font-family:var(--mono);font-size:13px;font-weight:600;white-space:nowrap;}
+.late{color:var(--red);}
+.warn{color:var(--ora);}
+.ok  {color:var(--grn);}
+.none{color:var(--text3);font-weight:400;}
+.td-courier{font-size:13px;color:var(--text);line-height:1.4;white-space:nowrap;}
+.td-nocourier{font-size:12px;color:var(--text3);font-style:italic;white-space:nowrap;}
+
+.sb{display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border-radius:7px;font-size:12px;font-weight:600;white-space:nowrap;border:1px solid transparent;}
+.sb::before{content:'';width:6px;height:6px;border-radius:50%;}
+.sb-lp {background:#fff8e1;color:#92400e;border-color:#fde68a;}.sb-lp::before{background:#f59e0b;}
+.sb-np {background:var(--acc-bg);color:#c2410c;border-color:#fed7aa;}.sb-np::before{background:var(--accent);}
+.sb-pu {background:var(--blu-bg);color:#1d4ed8;border-color:var(--blu-b);}.sb-pu::before{background:var(--blu);}
+.sb-nd {background:var(--grn-bg);color:#065f46;border-color:var(--grn-b);}.sb-nd::before{background:var(--grn);}
+.sb-ac {background:var(--vio-bg);color:#6b21a8;border-color:var(--vio-b);}.sb-ac::before{background:var(--vio);}
+.sb-xx {background:#f3f4f6;color:var(--text2);border-color:var(--border);}.sb-xx::before{background:var(--text3);}
+.sb-rd {background:var(--red-bg);color:#991b1b;border-color:var(--red-b);}.sb-rd::before{background:var(--red);}
+
+.td-type{font-size:12px;color:var(--text2);}
+.pay-cash{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:6px;font-size:12px;font-weight:600;background:#f0fdf4;color:#15803d;border:1px solid #bbf7d0;}
+.pay-visa{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:6px;font-size:12px;font-weight:500;background:#f3f4f6;color:#9ca3af;border:1px solid #e5e7eb;}
+
+.veh-bike{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:6px;font-size:12px;font-weight:600;background:var(--acc-bg);color:var(--acc-dark);border:1px solid #fed7aa;white-space:nowrap;}
+.veh-bicycle{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:6px;font-size:12px;font-weight:600;background:var(--blu-bg);color:var(--blu);border:1px solid var(--blu-b);white-space:nowrap;}
+.veh-hybrid{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:6px;font-size:12px;font-weight:600;background:#fff4ef;color:#c2410c;border:1px solid #fed7aa;white-space:nowrap;}
+.veh-ebike{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:6px;font-size:12px;font-weight:600;background:var(--grn-bg);color:var(--grn);border:1px solid var(--grn-b);white-space:nowrap;}
+.veh-scooter{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:6px;font-size:12px;font-weight:600;background:var(--vio-bg);color:var(--vio);border:1px solid var(--vio-b);white-space:nowrap;}
+.veh-walker{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:6px;font-size:12px;font-weight:600;background:#f3f4f6;color:var(--text2);border:1px solid var(--border2);white-space:nowrap;}
+.veh-car{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:6px;font-size:12px;font-weight:600;background:var(--red-bg);color:var(--red);border:1px solid var(--red-b);white-space:nowrap;}
+.veh-other{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:6px;font-size:12px;font-weight:600;background:#f3f4f6;color:var(--text3);border:1px solid var(--border2);white-space:nowrap;}
+
+/* summary cards (vehicles / riders / cash block) — same chip look as the views below */
+.vstat-card{
+  flex:1 1 110px;max-width:190px;min-width:96px;padding:6px 10px;cursor:pointer;
+  border:1px solid var(--border);border-radius:8px;background:#fff;
+  transition:border-color .12s,box-shadow .12s,background .12s;text-align:center;
+}
+.vstat-card:hover{border-color:var(--accent);box-shadow:0 1px 4px rgba(255,107,43,.18);}
+.vstat-card.active{background:var(--acc-bg);border-color:var(--accent);}
+.vstat-num{font-size:20px;font-weight:700;letter-spacing:-0.5px;line-height:1;margin-bottom:3px;}
+.vstat-num.v-bike{color:#ff4d00;}
+.vstat-num.v-bicycle{color:#0066ff;}
+.vstat-num.v-hybrid{color:#ff6b2b;}
+.vstat-num.v-restaurant{color:#16a34a !important;}
+.vstat-num.v-darkstore{color:#ff6b2b !important;}
+.vstat-num.v-all{color:#1c1e2e;}
+.vstat-label{font-size:11px;color:var(--text2);font-weight:600;}
+
+/* ── SUMMARY / INSIGHT SECTIONS (shared look) ── */
+.summary-row{
+  display:grid;grid-template-columns:1fr 1fr;
+  border-bottom:1px solid var(--border2);background:var(--card);
+}
+.insight-row{
+  display:grid;grid-template-columns:1fr 1fr 1fr;
+  border-bottom:1px solid var(--border2);background:var(--card);
+}
+.ins-col{min-width:0;display:flex;flex-direction:column;border-right:1px solid var(--border);}
+.ins-col:last-child{border-right:none;}
+.ins-title{font-size:11px;font-weight:700;color:var(--acc-dark);text-align:center;padding:9px 12px 4px;letter-spacing:.3px;}
+.ins-body{flex:1;padding:6px 12px 12px;max-height:150px;overflow-y:auto;scrollbar-width:thin;}
+.sum-cards{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-content:center;max-height:none;overflow:visible;}
+.ins-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-content:start;}
+.ins-list.z{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));}
+.ins-delaybox{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-content:center;max-height:none;overflow:visible;}
+.ins-empty{grid-column:1/-1;text-align:center;font-size:12px;color:var(--text3);padding:10px 0;}
+.ins-chip{
+  display:flex;align-items:center;gap:8px;padding:6px 10px;min-width:0;
+  border:1px solid var(--border);border-radius:8px;cursor:pointer;font-size:12px;
+  background:linear-gradient(90deg,rgba(255,107,43,.14) var(--w,0%),#fff var(--w,0%));
+  transition:border-color .12s,box-shadow .12s;
+}
+.ins-chip:hover{border-color:var(--accent);box-shadow:0 1px 4px rgba(255,107,43,.18);}
+.ins-chip.active{background:var(--acc-bg);border-color:var(--accent);}
+.ins-chip .n{font-weight:700;color:var(--accent);min-width:26px;}
+.ins-chip .t{color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;}
+.ins-dcard{
+  flex:1 1 84px;max-width:130px;flex-direction:column;justify-content:center;gap:3px;
+  padding:6px 10px;text-align:center;background:#fff;
+}
+.ins-dcard .dn{font-size:20px;font-weight:700;letter-spacing:-.5px;line-height:1;color:var(--red);}
+.ins-dcard .st{font-size:11px;font-weight:600;color:var(--text2);white-space:nowrap;}
+.ins-dcard.off{cursor:default;}
+.ins-dcard.off .dn{color:var(--text3);}
+.ins-dcard.off:hover{border-color:var(--border);box-shadow:none;}
+@media(max-width:900px){
+  .summary-row,.insight-row{grid-template-columns:1fr;}
+  .ins-col{border-right:none;border-bottom:1px solid var(--border);}
+  .ins-col:last-child{border-bottom:none;}
+}
+
+.stack-badge{
+  display:inline-flex;align-items:center;gap:3px;margin-left:5px;
+  padding:2px 7px;border-radius:6px;font-size:11px;font-weight:700;
+  background:#fff4ef;color:#c2410c;border:1px solid #fed7aa;white-space:nowrap;
+}
+.btn-stack{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:6px 13px;border-radius:7px;
+  font-size:12.5px;font-weight:600;cursor:pointer;
+  border:1.5px solid var(--border2);background:var(--card);color:var(--text2);
+  font-family:var(--sans);transition:all .13s;white-space:nowrap;
+}
+.btn-stack:hover{background:var(--bg);color:var(--text);}
+.btn-stack.on{background:#fff4ef;border-color:#fed7aa;color:#c2410c;}
+#btn-cashblock.on{background:var(--red-bg);border-color:var(--red-b);color:var(--red);}
+
+/* ── mart-issue flags + captain log ── */
+.iss-cell{display:flex;flex-wrap:wrap;gap:4px;align-items:center;min-width:170px;max-width:260px;}
+.iss-rd{background:#eef2ff;color:#3730a3;border-color:#c7d2fe;}
+.iss-lg{background:#f5f3ff;color:#5b21b6;border-color:#ddd6fe;}
+.iss-sp{background:#f0f9ff;color:#075985;border-color:#bae6fd;}
+.iss-ud{background:#fff7ed;color:#9a3412;border-color:#fed7aa;}
+.ud-wrap{display:block;}
+.ud-list{display:none;margin-top:3px;}
+.ud-wrap.open .ud-list{display:block;}
+.ud-note{display:block;font-size:10.5px;line-height:1.3;color:#6b7280;margin:1px 0 0 2px;white-space:normal;max-width:240px;}
+.sb-tl{display:block;margin-top:3px;font-size:11px;font-weight:600;color:#6b7280;cursor:pointer;white-space:nowrap;user-select:none;-webkit-tap-highlight-color:transparent;}
+.sb-tl .caret{font-size:9px;opacity:.7;margin-left:2px;}
+.sb-tl-list{display:none;margin-top:4px;padding:6px 8px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;font-size:11px;font-weight:500;color:#374151;line-height:1.55;}
+.sb-tl.open .sb-tl-list{display:block;}
+.sb-tl-list div{display:flex;justify-content:space-between;gap:12px;}
+.sb-tl-list b{font-weight:700;}
+.iss-b{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:700;white-space:nowrap;border:1px solid;}
+.iss-rider{background:#fff8e1;color:#92400e;border-color:#fde68a;}
+.iss-mart{background:var(--red-bg);color:#991b1b;border-color:var(--red-b);}
+.iss-nr{background:#f3e8ff;color:#6b21a8;border-color:#e9d5ff;}
+.iss-done{display:inline-flex;align-items:center;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:700;background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.iss-log{padding:3px 10px;border-radius:6px;border:1.5px solid var(--accent);background:#fff;color:var(--accent);font-size:11.5px;font-weight:700;cursor:pointer;font-family:var(--sans);}
+.iss-log:hover{background:var(--accent);color:#fff;}
+#btn-issues.on{background:var(--red-bg);border-color:var(--red-b);color:var(--red);}
+#log-modal-bg{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;padding:16px;}
+#log-modal-bg.hidden{display:none;}
+.log-modal{background:var(--card);border-radius:14px;max-width:440px;width:100%;max-height:90vh;overflow-y:auto;padding:20px;}
+.log-modal h3{font-size:15px;margin-bottom:4px;}
+.log-sub{font-size:12px;color:var(--text2);margin-bottom:12px;line-height:1.5;}
+.log-opt{display:flex;align-items:center;gap:10px;padding:9px 11px;border:1.5px solid var(--border2);border-radius:9px;margin-bottom:6px;cursor:pointer;font-size:13px;font-weight:600;}
+.log-opt:hover{background:var(--bg);}
+.log-opt input{accent-color:var(--accent);}
+.log-opt .ar{margin-left:auto;font-size:12px;color:var(--text2);font-weight:500;direction:rtl;}
+.log-modal textarea{width:100%;min-height:62px;border:1.5px solid var(--border2);border-radius:9px;padding:8px 10px;font-family:var(--sans);font-size:13px;margin-top:6px;resize:vertical;}
+.log-err{color:var(--red);font-size:12px;min-height:16px;margin-top:6px;}
+.log-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:10px;}
+.empty{padding:60px 20px;text-align:center;}
+.empty-ico{font-size:36px;opacity:.35;margin-bottom:10px;}
+.empty-title{font-size:15px;font-weight:600;color:var(--text2);}
+.empty-sub{font-size:12.5px;color:var(--text3);margin-top:5px;line-height:1.6;}
+
+.footer{
+  background:var(--card);border-top:1px solid var(--border);
+  padding:9px 20px;display:flex;align-items:center;gap:12px;
+  font-size:11.5px;color:var(--text3);flex-wrap:wrap;
+}
+.footer-link{font-family:var(--mono);font-size:11px;color:var(--text2);}
+.copy-lnk{background:none;border:none;cursor:pointer;color:var(--accent);font-size:11.5px;font-weight:600;font-family:var(--sans);}
+
+#toast{position:fixed;bottom:22px;right:22px;background:#1a1d2e;color:#fff;border-radius:9px;padding:11px 16px;font-size:13px;font-weight:500;display:none;z-index:9999;box-shadow:0 4px 20px rgba(0,0,0,.25);}
+#toast.on{display:block;animation:tin .18s ease;}
+@keyframes tin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+#loader{position:fixed;inset:0;background:rgba(255,255,255,.75);backdrop-filter:blur(2px);display:none;align-items:center;justify-content:center;z-index:500;}
+#loader.on{display:flex;}
+.spin{width:38px;height:38px;border:3px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:sp .55s linear infinite;}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+@media(max-width:900px){
+  .topbar-inner{padding:0 12px;height:50px;}
+  .brand-name{font-size:13.5px;}
+  .stats-row{overflow-x:auto;}
+  .stat-card{min-width:90px;padding:12px 14px;}
+  .stat-num{font-size:22px;}
+  .filters-row{padding:8px 12px;}
+  td,thead th{padding:9px 10px;}
+  .btn span.lbl{display:none;}
+}
+@media(max-width:600px){
+  .brand-meta{display:none;}
+  .view-pill{display:none;}
+  .topbar-meta-mobile{
+    display:block;padding:5px 12px 6px;font-size:11px;
+    color:var(--text2);background:var(--card);
+    border-top:1px solid var(--border);
+    white-space:nowrap;overflow-x:auto;
+  }
+  .topbar-right .btn-csv,.topbar-right .btn-slack{display:none;}
+  .stat-card{min-width:70px;padding:10px 10px;}
+  .stat-num{font-size:18px;}
+  .stat-label{font-size:10px;}
+  .filters-row{gap:6px;}
+  .search-box{min-width:100%;order:-1;}
+  .results-info{display:none;}
+  table{min-width:800px;}
+}
+
+textarea#clip{position:fixed;left:-9999px;}
+.btn-reset{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:6px 13px;border-radius:7px;
+  font-size:12.5px;font-weight:600;cursor:pointer;
+  border:1.5px solid #fecaca;background:#fef2f2;color:#dc2626;
+  font-family:var(--sans);transition:all .13s;white-space:nowrap;
+}
+.btn-reset:hover{background:#fee2e2;border-color:#fca5a5;}
+
+/* ── ACCESS CONTROL ─────────────────────────────────────── */
+#access-gate{
+  position:fixed;inset:0;z-index:9999;background:var(--bg);
+  display:flex;align-items:center;justify-content:center;flex-direction:column;
+  gap:16px;text-align:center;padding:24px;
+}
+#access-gate.hidden{display:none;}
+.gate-card{
+  background:var(--card);border:1px solid var(--border);border-radius:14px;
+  padding:32px 28px;max-width:340px;box-shadow:0 8px 30px rgba(0,0,0,.08);
+}
+.gate-card img.gate-logo{width:56px;height:56px;border-radius:12px;margin-bottom:14px;}
+.gate-card h2{font-size:17px;margin-bottom:6px;}
+.gate-card p{font-size:13px;color:var(--text2);margin-bottom:16px;line-height:1.5;}
+.gate-denied{color:#c0392b;font-size:13px;margin-top:10px;}
+.gate-loading{font-size:13px;color:var(--text2);}
+.btn-access{
+  background:var(--accent);color:#fff;border:none;border-radius:8px;
+  padding:8px 14px;font-size:12.5px;font-weight:600;cursor:pointer;
+  display:flex;align-items:center;gap:5px;
+}
+.btn-access:hover{opacity:.9;}
+#mgr-modal-bg{
+  position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,.35);
+  display:flex;align-items:center;justify-content:center;padding:16px;
+}
+#mgr-modal-bg.hidden{display:none;}
+.mgr-modal{
+  background:var(--card);border-radius:14px;max-width:440px;width:100%;
+  max-height:80vh;overflow-y:auto;padding:20px;
+}
+.mgr-modal h3{font-size:15px;margin-bottom:12px;}
+.mgr-modal h4{font-size:12.5px;color:var(--text2);margin:16px 0 6px;}
+.mgr-row{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:7px 10px;border:1px solid var(--border);border-radius:8px;
+  margin-bottom:6px;font-size:12.5px;
+}
+.mgr-row button{
+  background:none;border:none;color:#c0392b;cursor:pointer;font-size:12px;
+  font-weight:600;
+}
+.mgr-add-row{display:flex;gap:6px;margin-top:8px;}
+.mgr-add-row input{
+  flex:1;padding:7px 9px;border:1.5px solid var(--border2);border-radius:8px;
+  font-size:12.5px;font-family:var(--sans);
+}
+.mgr-add-row button, .mgr-close-btn{
+  background:var(--accent);color:#fff;border:none;border-radius:8px;
+  padding:7px 12px;font-size:12.5px;font-weight:600;cursor:pointer;
+}
+.mgr-close-btn{background:var(--text2);margin-top:16px;width:100%;}
+.mgr-empty{font-size:12px;color:var(--text3);padding:6px 0;}
+.mgr-row .em{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:8px;}
+.mgr-tag{font-size:10px;font-weight:600;background:var(--border);color:var(--text2);padding:1px 7px;border-radius:10px;margin-left:6px;}
+.mgr-hub{border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin-bottom:8px;}
+.mgr-hub-name{font-size:12.5px;font-weight:700;margin-bottom:6px;}
+.mgr-hub .mgr-row{padding:5px 8px;margin-bottom:4px;}
+.mgr-hub .mgr-empty{padding:2px 0 0;}
+.btn-mgr-open{
+  flex-shrink:0;background:var(--card);border:1.5px solid var(--border2);
+  border-radius:8px;padding:0 9px;height:32px;cursor:pointer;font-size:14px;
+  display:none;align-items:center;justify-content:center;
+}
+.btn-mgr-open.show{display:flex;}
+</style>
+</head>
+<body>
+
+<div id="loader"><div class="spin"></div></div>
+
+<!-- ACCESS GATE -->
+<div id="access-gate">
+  <div class="gate-card">
+    <img class="gate-logo" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><rect width='48' height='48' rx='10' fill='%23ff6b2b'/><text x='24' y='31' font-size='20' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'>T</text></svg>">
+    <h2>T-Mart Orders Follow-Up</h2>
+    <div id="gate-body">
+      <p>Sign in with your email to access the tool</p>
+      <div id="g_id_signin" style="display:flex;justify-content:center;"></div>
+      <p class="gate-loading" id="gate-status" style="display:none;">Checking your access…</p>
+      <p class="gate-denied" id="gate-denied" style="display:none;"></p>
+    </div>
+  </div>
+</div>
+
+<!-- MANAGE ACCESS MODAL -->
+<div id="mgr-modal-bg" class="hidden">
+  <div class="mgr-modal">
+    <h3 id="mgr-title">Manage Access</h3>
+    <div id="mgr-body">Loading…</div>
+    <button class="mgr-close-btn" onclick="closeMgrModal()">Close</button>
+  </div>
+</div>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-ico"><img src="data:image/png;base64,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" alt="talabat mart"></div>
+      <div class="brand-info">
+        <div class="brand-name" id="brand-name">T-Mart Orders Follow-Up</div>
+        <div class="brand-meta" id="brand-meta">Loading…</div>
+      </div>
+      <span class="view-pill">View only</span>
+      <select id="hub-select" onchange="switchHub(this.value)" style="margin-left:8px;padding:5px 9px;border-radius:7px;border:1.5px solid var(--border2);background:var(--card);color:var(--text);font-family:var(--sans);font-size:12.5px;font-weight:600;cursor:pointer;"></select>
+    </div>
+    <div class="topbar-gap"></div>
+    <div class="topbar-right">
+      <a class="btn" id="btn-sup" href="supervisor.html" style="display:none;text-decoration:none;" title="Mart issues report (supervisors)">📊 <span class="lbl">Supervisor</span></a>
+      <button class="btn-mgr-open" id="btn-mgr-open" title="Manage Access" onclick="openMgrModal()">🔧</button>
+      <div class="live-pill">
+        <span class="live-dot"></span>
+        <span id="cd">—</span>
+      </div>
+      <button class="btn" onclick="loadData()"><span id="ref-ico">↻</span> <span class="lbl">Refresh</span></button>
+      <button class="btn btn-csv" onclick="exportXLSX()">↓ <span class="lbl">Excel</span></button>
+    </div>
+  </div>
+  <div class="topbar-meta-mobile" id="brand-meta-mobile">Loading…</div>
+</div>
+
+<div id="summary-wrap">
+<!-- STAT CARDS -->
+<div class="stats-row" id="stats-row"></div>
+
+<!-- SUMMARY ROW: Vehicles type / Riders status (+ Cash Block) -->
+<div class="summary-row" id="summary-row">
+  <div class="ins-col"><div class="ins-title">Vehicles type</div>
+    <div class="ins-body sum-cards"><div id="vstats-row" style="display:contents"></div></div></div>
+  <div class="ins-col"><div class="ins-title">Riders status</div>
+    <div class="ins-body sum-cards"><div id="rsstats-row" style="display:contents"></div><div id="cbstats-row" style="display:contents"></div></div></div>
+</div>
+
+<!-- INSIGHT ROW: T-Mart branches / Most delayed / Zones -->
+<div class="insight-row" id="insight-row">
+  <div class="ins-col"><div class="ins-title">T-Mart branches</div><div class="ins-body ins-list" id="ins-tmart"></div></div>
+  <div class="ins-col"><div class="ins-title">Most delayed (past deadline)</div><div class="ins-body ins-delaybox" id="ins-delay"></div></div>
+  <div class="ins-col"><div class="ins-title">Zones</div><div class="ins-body ins-list z" id="ins-zone"></div></div>
+</div>
+</div><!-- /summary-wrap -->
+
+<!-- FILTERS -->
+<div class="filters-row">
+  <div class="search-box">
+    <span class="search-icon">🔍</span>
+    <input id="f-q" placeholder="Search order, courier, vendor, zone, phone…" oninput="applyFilters()">
+  </div>
+  <div class="sel-wrap" id="wrap-zone">
+    <div class="sel-box" onclick="toggleSel('zone')" id="box-zone"><span id="lbl-zone">All zones</span><span class="arr">▼</span></div>
+    <div class="sel-drop" id="drop-zone">
+      <input class="sel-search" placeholder="Search zone..." oninput="filterOpts('zone',this.value)">
+      <div class="sel-opts" id="opts-zone"></div>
+    </div>
+    <select id="f-zone" style="display:none"></select>
+  </div>
+  <div class="sel-wrap" id="wrap-vendor" style="display:none">
+    <div class="sel-box" onclick="toggleSel('vendor')" id="box-vendor"><span id="lbl-vendor">All vendors</span><span class="arr">▼</span></div>
+    <div class="sel-drop" id="drop-vendor">
+      <input class="sel-search" placeholder="Search vendor..." oninput="filterOpts('vendor',this.value)">
+      <div class="sel-opts" id="opts-vendor"></div>
+    </div>
+    <select id="f-vendor" style="display:none"></select>
+  </div>
+  <div class="sel-wrap" id="wrap-tmart">
+    <div class="sel-box" onclick="toggleSel('tmart')" id="box-tmart"><span id="lbl-tmart">All T-Mart branches</span><span class="arr">▼</span></div>
+    <div class="sel-drop" id="drop-tmart">
+      <input class="sel-search" placeholder="Search T-Mart branch..." oninput="filterOpts('tmart',this.value)">
+      <div class="sel-opts" id="opts-tmart"></div>
+    </div>
+    <select id="f-tmart" style="display:none"></select>
+  </div>
+  <div class="sel-wrap" id="wrap-tpl">
+    <div class="sel-box" onclick="toggleSel('tpl')" id="box-tpl"><span id="lbl-tpl">All 3PLs</span><span class="arr">▼</span></div>
+    <div class="sel-drop" id="drop-tpl">
+      <input class="sel-search" placeholder="Search 3PL..." oninput="filterOpts('tpl',this.value)">
+      <div class="sel-opts" id="opts-tpl"></div>
+    </div>
+    <select id="f-tpl" style="display:none"></select>
+  </div>
+  <div class="sel-wrap" id="wrap-ostatus">
+    <div class="sel-box" onclick="toggleSel('ostatus')" id="box-ostatus"><span id="lbl-ostatus">All statuses</span><span class="arr">▼</span></div>
+    <div class="sel-drop" id="drop-ostatus">
+      <input class="sel-search" placeholder="Search status..." oninput="filterOpts('ostatus',this.value)">
+      <div class="sel-opts" id="opts-ostatus"></div>
+    </div>
+    <select id="f-ostatus" style="display:none"></select>
+  </div>
+  <div class="sel-wrap" id="wrap-type" style="display:none">
+    <div class="sel-box" onclick="toggleSel('type')" id="box-type"><span id="lbl-type">All types</span><span class="arr">▼</span></div>
+    <div class="sel-drop" id="drop-type">
+      <input class="sel-search" placeholder="Search type..." oninput="filterOpts('type',this.value)">
+      <div class="sel-opts" id="opts-type"></div>
+    </div>
+    <select id="f-type" style="display:none"></select>
+  </div>
+  <div class="sel-wrap" id="wrap-pay">
+    <div class="sel-box" onclick="toggleSel('pay')" id="box-pay"><span id="lbl-pay">All payments</span><span class="arr">▼</span></div>
+    <div class="sel-drop" id="drop-pay">
+      <input class="sel-search" placeholder="Search..." oninput="filterOpts('pay',this.value)">
+      <div class="sel-opts" id="opts-pay">
+        <div class="sel-opt selected" onclick="pickOpt('pay','','All payments')">All payments</div>
+        <div class="sel-opt" onclick="pickOpt('pay','cash','💵 Cash')">💵 Cash</div>
+        <div class="sel-opt" onclick="pickOpt('pay','visa','💳 Visa')">💳 Visa</div>
+      </div>
+    </div>
+    <select id="f-pay" style="display:none"><option value="">All payments</option><option value="cash">💵 Cash</option><option value="visa">💳 Visa</option></select>
+  </div>
+  <div class="sel-wrap" id="wrap-vtype">
+    <div class="sel-box" onclick="toggleSel('vtype')" id="box-vtype"><span id="lbl-vtype">All vehicle types</span><span class="arr">▼</span></div>
+    <div class="sel-drop" id="drop-vtype">
+      <input class="sel-search" placeholder="Search vehicle type..." oninput="filterOpts('vtype',this.value)">
+      <div class="sel-opts" id="opts-vtype"></div>
+    </div>
+    <select id="f-vtype" style="display:none"></select>
+  </div>
+  <div class="sel-wrap" id="wrap-sort">
+    <div class="sel-box" onclick="toggleSel('sort')" id="box-sort"><span id="lbl-sort">Most delayed first</span><span class="arr">▼</span></div>
+    <div class="sel-drop" id="drop-sort">
+      <input class="sel-search" placeholder="Search..." oninput="filterOpts('sort',this.value)">
+      <div class="sel-opts" id="opts-sort">
+        <div class="sel-opt selected" onclick="pickOpt('sort','overdue','Most delayed first')">Most delayed first</div>
+        <div class="sel-opt" onclick="pickOpt('sort','dl_asc','Deadline soonest')">Deadline soonest</div>
+        <div class="sel-opt" onclick="pickOpt('sort','ord_desc','Order # ↓')">Order # ↓</div>
+        <div class="sel-opt" onclick="pickOpt('sort','zone','By zone')">By zone</div>
+        <div class="sel-opt" onclick="pickOpt('sort','vendor','By vendor')">By vendor</div>
+      </div>
+    </div>
+    <select id="f-sort" style="display:none"><option value="overdue">Most delayed first</option><option value="dl_asc">Deadline soonest</option><option value="ord_desc">Order # ↓</option><option value="zone">By zone</option><option value="vendor">By vendor</option></select>
+  </div>
+  <span class="results-info" id="res-info"></span>
+  <button class="btn-stack" id="btn-summary" onclick="toggleSummary()" title="Show / hide the cards above the table">▲ Hide summary</button>
+  <button class="btn-stack" id="btn-stack" onclick="toggleStacked()">📦 Stacked riders</button>
+  <button class="btn-stack" id="btn-cashblock" onclick="toggleCashBlock()">🚫 Cash Block riders</button>
+  <button class="btn-stack" id="btn-issues" onclick="toggleIssues()" style="display:none" title="Orders with an open mart / rider flag">🚨 Issues <span id="issue-n"></span></button>
+  <button class="btn" id="btn-cashblock-csv" onclick="exportCashBlockXLSX()" title="Export cash block riders as Excel file">↓ Excel</button>
+  <button class="btn btn-primary" id="btn-copy-selected" onclick="copySelected()" style="display:none;">📋 Copy selected (<span id="sel-count">0</span>)</button>
+  <button class="btn" id="btn-clear-selected" onclick="clearSelection()" style="display:none;">✕ Clear selection</button>
+  <button class="btn-reset" id="btn-reset" onclick="resetFilters()" style="display:none">
+    ✕ Reset filters
+  </button>
+</div>
+
+<!-- TABLE -->
+<div class="tbl-scroll">
+  <table>
+    <thead>
+      <tr>
+        <th style="width:30px;text-align:center;"><input type="checkbox" id="chk-all" onclick="toggleAllSelect(this)" title="Select all visible"></th>
+        <th onclick="sc('id')"    id="th-id">    ORDER #   <span class="ico">↕</span></th>
+        <th onclick="sc('v')"     id="th-v">     VENDOR    <span class="ico">↕</span></th>
+        <th onclick="sc('dm')"    id="th-dm">    DELAY     <span class="ico">↕</span></th>
+        <th onclick="sc('c')"     id="th-c">     COURIER   <span class="ico">↕</span></th>
+        <th onclick="sc('phone')" id="th-phone"> PHONE     <span class="ico">↕</span></th>
+        <th onclick="sc('bal')"   id="th-bal">   BALANCE   <span class="ico">↕</span></th>
+        <th onclick="sc('veh')"   id="th-veh">   VEHICLE TYPE <span class="ico">↕</span></th>
+        <th onclick="sc('fr')"    id="th-fr">    FOOD IS READY AT <span class="ico">↕</span></th>
+        <th onclick="sc('s')"     id="th-s">     STATUS    <span class="ico">↕</span></th>
+        <th onclick="sc('z')"     id="th-z">     ZONE      <span class="ico">↕</span></th>
+        <th onclick="sc('cash')"  id="th-cash">  PAYMENT   <span class="ico">↕</span></th>
+        <th style="min-width:190px;">MART ISSUE</th>
+        <th style="width:100px;text-align:center;">COPY DATA</th>
+      </tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+  </table>
+  <div id="empty" class="empty" style="display:none">
+    <div class="empty-ico">📭</div>
+    <div class="empty-title">No orders</div>
+    <div class="empty-sub" id="empty-sub">Run the bookmarklet in Hurrier to push live data.</div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<div class="footer">
+  <span id="foot-txt">—</span>
+  <span style="flex:1"></span>
+  <span>Team link:</span>
+  <span class="footer-link" id="footer-link">https://mohabatef-png.github.io/hurrier-followup-dashboard/</span>
+  <button class="copy-lnk" onclick="copyLink()">Copy Link</button>
+</div>
+
+<div id="log-modal-bg" class="hidden"><div class="log-modal">
+  <h3 id="log-title">Log cause</h3>
+  <div class="log-sub" id="log-sub"></div>
+  <div id="log-reasons"></div>
+  <textarea id="log-note" maxlength="300" placeholder="Note (optional) — ملاحظة"></textarea>
+  <div class="log-err" id="log-err"></div>
+  <div class="log-actions"><button class="btn" onclick="closeLog()">Cancel</button><button class="btn btn-primary" id="log-save" onclick="saveLog()">Save</button></div>
+</div></div>
+<div id="toast"></div>
+<textarea id="clip"></textarea>
+
+<script>
+// ── CONFIG ──────────────────────────────────────────────
+const GH_REPO  = 'mohabatef-png/hurrier-followup-dashboard';
+
+// ── ACCESS CONTROL CONFIG ──────────────────────────────────
+// 1) Web app URL after you deploy the Apps Script (Code.gs) — Deploy > New deployment > Web app > Execute as Me > Who has access: Anyone.
+const ACCESS_API_URL = 'https://script.google.com/macros/s/AKfycbzS5zvXlt4u2k6-V3_pFmhrFoskyqIR8RRnfJl7doq02-Vt7gRBPOgdPGo6jJU8ax_VKA/exec';
+// 2) OAuth Client ID from Google Cloud Console (Credentials > Create Credentials > OAuth client ID > Web application),
+//    with this page's URL added under "Authorized JavaScript origins".
+// Web-app URL of the tracking Apps Script (Tracking.gs → Deploy → Web app). Leave the placeholder to disable the feature.
+const TRACK_API_URL = 'https://script.google.com/macros/s/AKfycbz4WN8Gb0zxzdHasHYQ5HyXThOlkMrIF8OD0o99CfTALsfgol9jYNyQ6hz2XP100qW-fQ/exec';
+const GOOGLE_CLIENT_ID = '644434669839-4fqckgn85r098756ssu4lpk2r2cdrrkg.apps.googleusercontent.com';
+
+// Each hub's bookmarklet pushes to its own data-<slug>.json file in the repo,
+// so every hub can have its own live dashboard view via ?hub=<slug>.
+const HUBS = [
+  {slug:'all-cairo',                    lbl:'All Cairo'},
+  {slug:'mohandsien',                   lbl:'Mohandsien'},
+  {slug:'alexandria',                   lbl:'Alexandria'},
+  {slug:'delta',                        lbl:'Delta'},
+  {slug:'october',                      lbl:'October'},
+  {slug:'haram',                        lbl:'Giza'},
+  {slug:'maadi-mokattam-helwan',        lbl:'Maadi'},
+  {slug:'nasr-city-heliopolis',         lbl:'Nasr City'},
+  {slug:'new-cities',                   lbl:'New Cities'},
+  {slug:'new-cairo-rehab-tagammoa',     lbl:'New Cairo'},
+  {slug:'east-south-mid-egypt',         lbl:'ESM'},
+];
+
+function getHub(){
+  const p=new URLSearchParams(location.search).get('hub');
+  return HUBS.some(h=>h.slug===p) ? p : 'all-cairo';
+}
+let currentHub = getHub();
+// raw.githubusercontent.com caches files ~5 min and ignores ?t=..., so try the GitHub API first (~1 min cache)
+const RAW_URL  = `https://raw.githubusercontent.com/${GH_REPO}/main/data-${currentHub}.json`;
+const API_URL  = `https://api.github.com/repos/${GH_REPO}/contents/data-${currentHub}.json?ref=main`;
+let dataSource = 'live';
+async function fetchData(){
+  try{
+    const r=await fetch(API_URL,{headers:{Accept:'application/vnd.github.raw'},cache:'no-cache'});
+    if(r.ok){ dataSource='live'; return await r.json(); }
+  }catch(e){}
+  // fallback (API rate limit reached, offline, ...): raw CDN, can be up to ~5 min old
+  const r2=await fetch(RAW_URL+'?t='+Date.now());
+  if(!r2.ok) throw 0;
+  dataSource='cached';
+  return await r2.json();
+}
+
+function switchHub(slug){
+  const u=new URL(location.href);
+  u.searchParams.set('hub',slug);
+  location.href=u.toString();
+}
+
+function initHubUI(){
+  const sel=document.getElementById('hub-select');
+  sel.innerHTML=HUBS.map(h=>`<option value="${h.slug}"${h.slug===currentHub?' selected':''}>${h.lbl}</option>`).join('');
+  const cur=HUBS.find(h=>h.slug===currentHub);
+  document.getElementById('brand-name').textContent = cur ? `T-Mart Orders Follow-Up — ${cur.lbl}` : 'T-Mart Orders Follow-Up';
+  document.title = cur ? `T-Mart Orders Follow-Up — ${cur.lbl}` : 'T-Mart Orders Follow-Up';
+  const fl=document.getElementById('footer-link');
+  if(fl) fl.textContent='https://mohabatef-png.github.io/hurrier-followup-dashboard/?hub='+currentHub;
+}
+
+const SP = {
+  10130:'New maadi', 10020:'Maadi Meraag', 10064:'Maadi Laselky',
+  10001:'Mokattam sp', 10002:'Mokattam Nafora', 10003:'Mokattam',
+  10009:'Helwan SP', 10161:'Zone-10161', 10174:'Zone-10174',
+  10215:'Zone-10215', 10217:'Zone-10217', 10228:'Zone-10228',
+  10227:'Zone-10227', 10232:'Zone-10232'
+};
+
+const TABS = [
+  {k:'all',         lbl:'All orders status'},
+  {k:'left_pickup', lbl:'Left Pickup'},
+  {k:'near_pickup', lbl:'Near Pickup'},
+  {k:'picked_up',   lbl:'Picked Up'},
+  {k:'near_dropoff',lbl:'Near Dropoff'},
+  {k:'accepted',    lbl:'Accepted'},
+  {k:'food_ready',  lbl:'Ready and not picked up'},
+];
+const tabMatch=(o,k)=>k==='food_ready'?(!!o.fr&&o._s!=='left_pickup'&&o._s!=='picked_up'&&o._s!=='near_dropoff'):o._s===k;
+
+// ── STATE ───────────────────────────────────────────────
+let issuesOnly=false;
+let all=[], fil=[], tab='all', sKey='dm', sDir=1, cdT=null, cds=180, stackedOnly=false, cashBlockOnly=false, delayedOnly=false, colSort=false;
+const CASH_BLOCK_LIMIT=3000;
+
+// ── STATUS ──────────────────────────────────────────────
+function ns(s=''){
+  const x=s.toLowerCase().replace(/[\s_\-]+/g,'_');
+  if(x.includes('left_pickup'))  return 'left_pickup';
+  if(x.includes('near_pickup'))  return 'near_pickup';
+  if(x.includes('picked_up'))    return 'picked_up';
+  if(x.includes('near_dropoff')) return 'near_dropoff';
+  if(x.includes('accepted'))     return 'accepted';
+  return 'other';
+}
+
+// ── VEHICLE TYPE — generic, reads Hurrier's own field, catches any type ──
+// vLabel(): human-readable label straight from business_restricted_vehicles
+// vCat():   which bucket it belongs to, for badge color/icon + stat grouping
+function vLabel(raw){
+  raw=(raw||'').toString().trim();
+  if(!raw) return 'Unknown';
+  const hm=raw.match(/^hybrid[_\s-]*fleet[_\s-]*(.*)$/i);
+  if(hm){
+    let rest=hm[1].replace(/_/g,' ').trim();
+    const km=rest.match(/([\d.]+)\s*km/i);
+    rest=rest.replace(/[\d.]+\s*km/i,'').trim();
+    let lbl='Hybrid Fleet';
+    if(rest) lbl+=' – '+rest.replace(/\b\w/g,ch=>ch.toUpperCase());
+    if(km) lbl+=' ('+km[1]+'km)';
+    return lbl;
+  }
+  return raw;
+}
+
+const VCAT_META={
+  hybrid:  {icon:'🟠', cls:'veh-hybrid',  lbl:'Hybrid Fleet'},
+  bicycle: {icon:'🚲', cls:'veh-bicycle', lbl:'Bicycle'},
+  ebike:   {icon:'🔋', cls:'veh-ebike',   lbl:'E-Bike'},
+  bike:    {icon:'🏍️', cls:'veh-bike',    lbl:'Bike'},
+  scooter: {icon:'🛴', cls:'veh-scooter', lbl:'Scooter'},
+  walker:  {icon:'🚶', cls:'veh-walker',  lbl:'Walker'},
+  car:     {icon:'🚗', cls:'veh-car',     lbl:'Car'},
+  other:   {icon:'📦', cls:'veh-other',   lbl:'Other'},
+};
+const VCAT_ORDER=['bike','bicycle','ebike','scooter','walker','car','hybrid','other'];
+const VCAT_COLOR={
+  bike:'#ff4d00', bicycle:'#0066ff', ebike:'#16a34a', scooter:'#7c3aed',
+  walker:'#5a5f72', car:'#dc2626', hybrid:'#ff6b2b', other:'#9ea3b5',
+};
+
+function vCat(raw){
+  const s=(raw||'').toLowerCase();
+  if(!s) return 'other';
+  if(/hybrid/.test(s))        return 'hybrid';
+  if(/e[\s-]?bike/.test(s))   return 'ebike';
+  if(/bicycle/.test(s))       return 'bicycle';
+  if(/\bscooter\b/.test(s))   return 'scooter';
+  if(/\bwalker\b/.test(s))    return 'walker';
+  if(/\bcar\b/.test(s))       return 'car';
+  if(/\bbike\b/.test(s))      return 'bike';
+  return 'other';
+}
+
+function vehPass(o, veh){
+  if(!veh) return true;
+  if(veh.startsWith('cat:')) return o.vcat===veh.slice(4);
+  return o.veh===veh;
+}
+
+function vehBadge(o){
+  if(!o.c) return '<span class="td-nocourier">—</span>';
+  const m=VCAT_META[o.vcat]||VCAT_META.other;
+  return `<span class="${m.cls}">${m.icon} ${o.veh}</span>`;
+}
+
+function dlFmt(dm){
+  if(dm===null||dm===undefined) return '<span class="td-dl none">—</span>';
+  const neg=dm<0, abs=Math.abs(dm), h=Math.floor(abs/60), m=abs%60;
+  const fmt=(neg?'-':'+')+(h>0?h+'h ':'')+m+'min';
+  const cls=neg?'late':dm<15?'warn':'ok';
+  return `<span class="td-dl ${cls}">${fmt}</span>`;
+}
+
+function sbadge(s){
+  const n=ns(s);
+  const M={
+    left_pickup: ['sb-lp','Left Pickup'],
+    near_pickup: ['sb-np','Near Pickup'],
+    picked_up:   ['sb-pu','Picked Up'],
+    near_dropoff:['sb-nd','Near Dropoff'],
+    accepted:    ['sb-ac','Accepted'],
+  };
+  const [c,l]=M[n]||['sb-xx',s||'—'];
+  return `<span class="sb ${c}">${l}</span>`;
+}
+
+// ── RIDER STATUS ──────────────────────────────────────────
+// Raw values confirmed live: working, ready, late, starting, ending, break,
+// temp_break, temp_not_working, not_working. break_by_* sub-reasons still
+// unconfirmed guesses.
+const RS_META={
+  working:                ['sb-nd','Working'],
+  ready:                  ['sb-pu','Ready'],
+  available:              ['sb-pu','Ready'],
+  late:                   ['sb-rd','Late'],
+  starting:               ['sb-ac','Starting'],
+  ending:                 ['sb-rd','Ending'],
+  temp_break:             ['sb-lp','Temp. Offline'],
+  temp_not_working:       ['sb-lp','Temp. Not Working'],
+  not_working:            ['sb-rd','Not Working'],
+  break:                  ['sb-np','On Break'],
+  break_by_dispatcher:    ['sb-np','Break (Dispatcher)'],
+  break_by_issue_service: ['sb-np','Break (Issue Service)'],
+  break_by_rider:         ['sb-np','Break (Rider)'],
+};
+function riderBadge(o){
+  if(!o.c) return '';
+  const raw=(o.rs||'').toLowerCase().trim();
+  if(!raw) return '';
+  const [cls,lbl]=RS_META[raw]||['sb-xx',o.rs];
+  return `<span class="sb ${cls}" style="margin-left:4px;">${lbl}</span>`;
+}
+
+// ── RIDER STATUS — category grouping for the stat-card row ──
+const RS_CAT_ORDER=['working','available','starting','late','break','ending','temp_break','temp_not_working','not_working','other'];
+const RS_CAT_META={
+  working:          {icon:'🟢', color:'#16a34a', lbl:'Working'},
+  available:        {icon:'🔵', color:'#2563eb', lbl:'Ready'},
+  starting:         {icon:'🟣', color:'#7c3aed', lbl:'Starting'},
+  late:             {icon:'🔴', color:'#dc2626', lbl:'Late'},
+  break:            {icon:'🟡', color:'#f59e0b', lbl:'On Break'},
+  ending:           {icon:'🔴', color:'#dc2626', lbl:'Ending'},
+  temp_break:       {icon:'🟡', color:'#f59e0b', lbl:'Temp. Offline'},
+  temp_not_working: {icon:'🟡', color:'#f59e0b', lbl:'Temp. Not Working'},
+  not_working:      {icon:'🔴', color:'#dc2626', lbl:'Not Working'},
+  other:            {icon:'❔', color:'#7c3aed', lbl:'Other'},
+};
+function rsCat(raw){
+  const s=(raw||'').toLowerCase().trim();
+  if(!s) return '';
+  if(s==='working')                    return 'working';
+  if(s==='ready'||s==='available')     return 'available';
+  if(s==='starting')                   return 'starting';
+  if(s==='late')                       return 'late';
+  if(s==='ending')                     return 'ending';
+  if(s==='temp_break')                 return 'temp_break';
+  if(s==='temp_not_working')           return 'temp_not_working';
+  if(s==='not_working')                return 'not_working';
+  if(s.startsWith('break')) return 'break';
+  return 'other';
+}
+function rsPass(o, val){
+  if(!val) return true;
+  return o.rscat===val;
+}
+
+// ── STACKING BADGE ────────────────────────────────────────
+function stackBadge(o){
+  if(!o.c || (o.stackCount||0)<2) return '';
+  return `<span class="stack-badge" title="${o.stackCount} active orders on this courier">📦 x${o.stackCount}</span>`;
+}
+
+// ── WALLET BALANCE ────────────────────────────────────────
+function fmtMoney(v){
+  const n=Number(v)||0;
+  return (n<0?'-$':'$')+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+
+function balFmt(o){
+  if(!o.c || o.bal===null || o.bal===undefined) return '<span class="td-nocourier">—</span>';
+  const v=Number(o.bal)||0;
+  const cls=v>3000?'late':v>2000?'warn':'ok';
+  return `<span class="td-dl ${cls}">${fmtMoney(v)}</span>`;
+}
+
+const TPL_CANONICAL={
+  "MTA":"MTA",
+  "ALALAMIA":"Al Alamia",
+  "ELEZZ":"El Ezz",
+  "TEAMMH":"Team mh for Delivery",
+  "TEAMMHFORDELIVERY":"Team mh for Delivery",
+  "SPEEDO":"Speedo",
+  "EBADELRAHMAN":"Ebad El rahman",
+  "ELABTAL":"El Abtal",
+  "ELTOHAMI":"El Tohami",
+  "TOPDELIVERY":"Top delivery",
+  "FULLSPEED":"Full Speed",
+  "STOPCAR":"Stop Car",
+  "TANTA":"Tanta",
+  "TANTACAR":"Tanta Car",
+  "JASSON":"Jasson",
+  "ZEROZEROSEVEN":"Zero Zero Seven",
+  "COURIERFORDELIVERY":"Courier for delivery",
+  "ELDAWLYA":"el Dawlya",
+  "BECOOL":"BeCool",
+  "MRDELIVERY":"MR Delivery",
+  "APACHE":"Apache",
+  "SUPERSPEED":"Super Speed",
+  "SPEEDY":"Speedy",
+  "READY":"Ready",
+  "BEDAYA":"Bedaya",
+  "BARG":"Barg",
+  "NOOT":"Noot",
+  "WASALY":"Wasaly",
+  "MOBASHER":"Mobasher",
+  "WAKEEL":"Wakeel",
+  "TURBO":"Turbo",
+  "KAF":"Kaf",
+  "YALLAFELSEKKA":"Yalla fel Sekka",
+  "MOGA":"Moga",
+  "SOG":"SOG",
+  "A3M":"A3M",
+  "GODELIVERY":"Go Delivery",
+  "RAWAHEL":"Rawahel",
+  "ELBASMA":"El Basma",
+  "ASPHALT":"Asphalt",
+  "MAKHSOS":"Makhsos",
+  "ELWAFAA":"El Wafaa",
+  "GLESCO":"Glesco",
+  "TOPVISION8":"Top Vision-8",
+  "ZAGEL":"Zagel",
+  "HYDWING":"Hydwing",
+  "HERO":"Hero",
+  "GALAXY":"Galaxy",
+  "AYLAEXPRESS":"Ayla Express"
+};
+// ── LOAD ────────────────────────────────────────────────
+async function loadData(){
+  document.getElementById('loader').classList.add('on');
+  document.getElementById('ref-ico').innerHTML='<span style="display:inline-block;width:11px;height:11px;border:2px solid #ddd;border-top-color:var(--accent);border-radius:50%;animation:sp .5s linear infinite"></span>';
+  try{
+    const raw=await fetchData();
+    all=raw.filter(o=>(o.vt||'')==='darkstores').map(o=>({
+      ...o,
+      z: SP[o.z]||(o.z?String(o.z):'Unknown'),
+      _s: ns(o.s),
+      veh: vLabel(o.vehicle),
+      vcat: vCat(o.vehicle),
+      phone: o.phone||'',
+      rs: o.rs||'',
+      rscat: rsCat(o.rs||''),
+      bal: (o.bal===null||o.bal===undefined)?null:Number(o.bal),
+      tpl: (()=>{
+        const c=(o.c||'').trim();
+        const i=c.indexOf('_'); if(i<0) return '';
+        const after=c.slice(i+1).trim();
+        const us=after.indexOf('_'); const seg=us>=0?after.slice(0,us).trim():after.trim();
+        const pb=seg.indexOf('('); const raw=(pb>=0?seg.slice(0,pb).trim():seg).trim();
+        const key=raw.toUpperCase().replace(/[\s\-]+/g,'');
+        return TPL_CANONICAL[key]||raw;
+      })(),
+      _tk: (()=>{
+        const c=(o.c||'').trim();
+        const i=c.indexOf('_'); if(i<0) return '';
+        const after=c.slice(i+1).trim();
+        const us=after.indexOf('_'); const seg=us>=0?after.slice(0,us).trim():after.trim();
+        const pb=seg.indexOf('('); const raw=(pb>=0?seg.slice(0,pb).trim():seg).trim();
+        return raw.toUpperCase().replace(/[\s\-]+/g,'');
+      })()
+    }));
+    // Unify case/spacing variants of any 3PL not in TPL_CANONICAL:
+    // group by normalized key and use the most frequent spelling.
+    (()=>{
+      const cnt={};
+      all.forEach(o=>{ if(o.tpl && o._tk && !TPL_CANONICAL[o._tk]){ (cnt[o._tk]=cnt[o._tk]||{})[o.tpl]=(cnt[o._tk][o.tpl]||0)+1; } });
+      const best={};
+      Object.keys(cnt).forEach(k=>{ best[k]=Object.entries(cnt[k]).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0][0]; });
+      all.forEach(o=>{ if(best[o._tk]) o.tpl=best[o._tk]; });
+    })();
+    const cCounts={};
+    all.forEach(o=>{ if(o.c) cCounts[o.c]=(cCounts[o.c]||0)+1; });
+    all.forEach(o=>{ o.stackCount = o.c ? (cCounts[o.c]||0) : 0; });
+
+    const liveIds=new Set(all.map(o=>o.id));
+    selectedIds.forEach(id=>{ if(!liveIds.has(id)) selectedIds.delete(id); });
+    populate();
+    applyFilters();
+    loadCases();
+    const ts=all[0]?.ts?new Date(all[0].ts):new Date();
+    const metaTxt=`${all.length} orders · updated ${ts.toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'short'})} · ${ts.toLocaleTimeString('en-EG',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}${dataSource==='cached'?' (cached feed)':''} · Refresh in: `;
+    document.getElementById('brand-meta').textContent=metaTxt;
+    const meta=document.getElementById('brand-meta');
+    if(!meta.querySelector('#cd2')){
+      const s=document.createElement('span');s.id='cd2';meta.appendChild(s);
+    }
+    const metaM=document.getElementById('brand-meta-mobile');
+    if(metaM){
+      metaM.textContent=metaTxt;
+      if(!metaM.querySelector('#cd3')){
+        const s=document.createElement('span');s.id='cd3';metaM.appendChild(s);
+      }
+    }
+  }catch{
+    document.getElementById('empty').style.display='block';
+    document.getElementById('empty-sub').textContent='Could not load — run the bookmarklet in Hurrier first.';
+  }
+  document.getElementById('loader').classList.remove('on');
+  document.getElementById('ref-ico').textContent='↻';
+  resetCD();
+}
+
+function populate(){
+  const zones  =[...new Set(all.map(o=>o.z).filter(Boolean))].sort();
+  const vendors=[...new Set(all.map(o=>o.v).filter(Boolean))].sort();
+  const tmarts =[...new Set(all.filter(o=>o.vt==='darkstores').map(o=>o.v).filter(Boolean))].sort();
+  const types  =[...new Set(all.map(o=>o.vt).filter(Boolean))].sort();
+  const vehs   =[...new Set(all.map(o=>o.veh).filter(Boolean))].sort();
+  const tpls   =[...new Set(all.map(o=>o.tpl).filter(Boolean))].sort();
+  rep('f-zone',zones,'All zones');
+  rep('f-vendor',vendors,'All vendors');
+  rep('f-tmart',tmarts,'All T-Mart branches');
+  rep('f-type',types,'All types');
+  rep('f-vtype',vehs,'All vehicle types');
+  rep('f-tpl',tpls,'All 3PLs');
+  renderOStatusBox();
+}
+
+function rep(id,items,ph){
+  const s=document.getElementById(id),cur=s.value;
+  s.innerHTML=`<option value="">${ph}</option>`;
+  items.forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=v;s.appendChild(o);});
+  if(items.includes(cur))s.value=cur;
+  const key=id.replace('f-','');
+  if(['zone','vendor','tmart','type','vtype','tpl'].includes(key)) buildSelOpts(key,items,ph);
+}
+
+// ── ORDER STATUS FILTER (mirrors the stat-card tabs) ──────
+function renderOStatusBox(){
+  const t=TABS.find(x=>x.k===tab);
+  const lbl=document.getElementById('lbl-ostatus');
+  if(lbl) lbl.textContent = (tab==='all'||!t) ? 'All statuses' : t.lbl;
+  const container=document.getElementById('opts-ostatus');
+  if(!container) return;
+  container.innerHTML=`<div class="sel-opt${tab==='all'?' selected':''}" onclick="pickOStatus('all')">All statuses</div>`
+    +TABS.slice(1).map(t=>`<div class="sel-opt${tab===t.k?' selected':''}" onclick="pickOStatus('${t.k}')">${t.lbl}</div>`).join('');
+}
+
+function pickOStatus(k){
+  setTab(k);
+  document.getElementById('drop-ostatus').classList.remove('open');
+  document.getElementById('box-ostatus').classList.remove('open');
+}
+
+// ── FILTER + SORT ────────────────────────────────────────
+// "Sort" dropdown: Most delayed first / Deadline soonest / Order # / By zone / By vendor
+function sortByMode(a,b){
+  const mode=selVals['sort']||'overdue';
+  const da=(a.dm===null||a.dm===undefined)?9999:a.dm;
+  const db=(b.dm===null||b.dm===undefined)?9999:b.dm;
+  if(mode==='dl_asc'){
+    // deadlines still ahead first (closest first), then the ones already late (most delayed first)
+    const ua=da>=0, ub=db>=0;
+    if(ua!==ub) return ua?-1:1;
+    return da-db;
+  }
+  if(mode==='ord_desc'){
+    const na=Number(a.id), nb=Number(b.id);
+    if(!isNaN(na)&&!isNaN(nb)&&na!==nb) return nb-na;
+    return String(b.id).localeCompare(String(a.id));
+  }
+  if(mode==='zone'||mode==='vendor'){
+    const k=mode==='zone'?'z':'v';
+    return String(a[k]||'').localeCompare(String(b[k]||''))||(da-db);
+  }
+  return da-db; // overdue: most delayed first
+}
+
+function setSortMode(val,lbl){
+  colSort=false;
+  selVals['sort']=val;
+  document.getElementById('f-sort').value=val;
+  document.getElementById('lbl-sort').textContent=lbl||selLabels['sort'];
+  document.querySelectorAll('thead th').forEach(th=>{
+    th.classList.remove('sorted');
+    const i=th.querySelector('.ico');if(i)i.textContent='↕';
+  });
+}
+
+function applyFilters(){
+  const q    =document.getElementById('f-q').value.toLowerCase().trim();
+  const zone =document.getElementById('f-zone').value;
+  const vend =document.getElementById('f-vendor').value;
+  const tmart=document.getElementById('f-tmart').value;
+  const type =document.getElementById('f-type').value;
+  const pay  =document.getElementById('f-pay').value;
+  const veh  =selVals['vtype']||'';
+  const rst  =selVals['rstatus']||'';
+  const tpl  =selVals['tpl']||'';
+
+  fil=all.filter(o=>{
+    if(tab!=='all' && !tabMatch(o,tab)) return false;
+    if(delayedOnly && !isLate(o)) return false;
+    if(q && !`${o.id} ${o.v} ${o.c} ${o.z} ${o.phone}`.toLowerCase().includes(q)) return false;
+    if(zone && o.z!==zone) return false;
+    if(vend && o.v!==vend) return false;
+    if(tmart && o.v!==tmart) return false;
+    if(type && o.vt!==type) return false;
+    if(pay==='cash'&&!o.cash) return false;
+    if(pay==='visa'&& o.cash) return false;
+    if(!vehPass(o, veh)) return false;
+    if(!rsPass(o, rst)) return false;
+    if(tpl && o.tpl!==tpl) return false;
+    if(stackedOnly && (o.stackCount||0)<2) return false;
+    if(cashBlockOnly && !(o.bal!==null && o.bal!==undefined && o.bal>CASH_BLOCK_LIMIT)) return false;
+    if(issuesOnly && !caseFlags(o).length) return false;
+    return true;
+  });
+
+  if(!colSort){ fil.sort(sortByMode); } else fil.sort((a,b)=>{
+    if(sKey==='cash') return ((a.cash?0:1)-(b.cash?0:1))*sDir;
+    if(sKey==='dm'){const av=a.dm??9999,bv=b.dm??9999;return(av-bv)*sDir;}
+    let av=a[sKey],bv=b[sKey];
+    if(av==null)return 1;if(bv==null)return-1;
+    if(typeof av==='string'){av=av.toLowerCase();bv=(bv||'').toLowerCase();}
+    return(av<bv?-1:av>bv?1:0)*sDir;
+  });
+
+  renderStats();
+  renderVStats();
+  renderRStats();
+  renderCBStats();
+  renderInsights();
+  renderTable();
+
+  const inf=fil.length<all.length?`${fil.length} of ${all.length}`:`${all.length}`;
+  document.getElementById('res-info').textContent=inf+' orders';
+  document.getElementById('foot-txt').textContent=`Showing ${fil.length} order${fil.length!==1?'s':''} · ${all.length} total`;
+  const rb=document.getElementById('btn-reset');
+  if(rb) rb.style.display=isFiltered()?'inline-flex':'none';
+}
+
+// ── STATS ROW ────────────────────────────────────────────
+function renderStats(){
+  const q    =document.getElementById('f-q').value.toLowerCase().trim();
+  const zone =document.getElementById('f-zone').value;
+  const vend =document.getElementById('f-vendor').value;
+  const tmart=document.getElementById('f-tmart').value;
+  const type =document.getElementById('f-type').value;
+  const pay  =document.getElementById('f-pay').value;
+  const veh  =selVals['vtype']||'';
+  const rst  =selVals['rstatus']||'';
+  const tpl  =selVals['tpl']||'';
+
+  function pass(o){
+    if(delayedOnly && !isLate(o)) return false;
+    if(q && !`${o.id} ${o.v} ${o.c} ${o.z} ${o.phone}`.toLowerCase().includes(q)) return false;
+    if(zone && o.z!==zone) return false;
+    if(vend && o.v!==vend) return false;
+    if(tmart && o.v!==tmart) return false;
+    if(type && o.vt!==type) return false;
+    if(pay==='cash'&&!o.cash) return false;
+    if(pay==='visa'&& o.cash) return false;
+    if(!vehPass(o, veh)) return false;
+    if(!rsPass(o, rst)) return false;
+    if(tpl && o.tpl!==tpl) return false;
+    if(stackedOnly && (o.stackCount||0)<2) return false;
+    if(cashBlockOnly && !(o.bal!==null && o.bal!==undefined && o.bal>CASH_BLOCK_LIMIT)) return false;
+    if(issuesOnly && !caseFlags(o).length) return false;
+    return true;
+  }
+
+  const counts={all:all.filter(pass).length};
+  TABS.slice(1).forEach(t=>counts[t.k]=all.filter(o=>tabMatch(o,t.k)&&pass(o)).length);
+
+  document.getElementById('stats-row').innerHTML=TABS.map(t=>`
+    <div class="stat-card${tab===t.k?' active':''}" onclick="setTab('${t.k}')">
+      <div class="stat-num c-${t.k}">${counts[t.k]??0}</div>
+      <div class="stat-label">${t.lbl}</div>
+    </div>
+  `).join('');
+}
+
+function setTab(k){delayedOnly=false;tab=k;renderOStatusBox();applyFilters();}
+
+function toggleStacked(){
+  stackedOnly=!stackedOnly;
+  document.getElementById('btn-stack').classList.toggle('on',stackedOnly);
+  applyFilters();
+}
+
+function toggleCashBlock(){
+  cashBlockOnly=!cashBlockOnly;
+  document.getElementById('btn-cashblock').classList.toggle('on',cashBlockOnly);
+  applyFilters();
+}
+
+// ── INSIGHT ROW: T-Mart branches / Most delayed / Zones ──
+function insEsc(v){return String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function isLate(o){return o.dm!==null && o.dm!==undefined && o.dm<0;}
+
+function renderInsights(){
+  const q    =document.getElementById('f-q').value.toLowerCase().trim();
+  const zone =document.getElementById('f-zone').value;
+  const vend =document.getElementById('f-vendor').value;
+  const tmart=document.getElementById('f-tmart').value;
+  const type =document.getElementById('f-type').value;
+  const pay  =document.getElementById('f-pay').value;
+  const veh  =selVals['vtype']||'';
+  const rst  =selVals['rstatus']||'';
+  const tpl  =selVals['tpl']||'';
+
+  // every active filter EXCEPT the one being displayed, so cards stay usable for switching
+  function pass(o, skip){
+    if(skip!=='delay' && tab!=='all' && !tabMatch(o,tab)) return false;
+    if(skip!=='delay' && delayedOnly && !isLate(o)) return false;
+    if(q && !`${o.id} ${o.v} ${o.c} ${o.z} ${o.phone}`.toLowerCase().includes(q)) return false;
+    if(skip!=='zone'  && zone  && o.z!==zone) return false;
+    if(vend && o.v!==vend) return false;
+    if(skip!=='tmart' && tmart && o.v!==tmart) return false;
+    if(type && o.vt!==type) return false;
+    if(pay==='cash'&&!o.cash) return false;
+    if(pay==='visa'&& o.cash) return false;
+    if(!vehPass(o, veh)) return false;
+    if(!rsPass(o, rst)) return false;
+    if(tpl && o.tpl!==tpl) return false;
+    if(stackedOnly && (o.stackCount||0)<2) return false;
+    if(cashBlockOnly && !(o.bal!==null && o.bal!==undefined && o.bal>CASH_BLOCK_LIMIT)) return false;
+    return true;
+  }
+
+  function countChips(skip, keyFn, curVal, selId, onlyFn, nameFn){
+    const m={};
+    all.forEach(o=>{
+      if(onlyFn && !onlyFn(o)) return;
+      const k=keyFn(o); if(!k) return;
+      if(pass(o,skip)) m[k]=(m[k]||0)+1;
+    });
+    if(curVal && !(curVal in m)) m[curVal]=0;
+    const rows=Object.entries(m).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
+    if(!rows.length) return '<div class="ins-empty">—</div>';
+    const max=Math.max(...rows.map(r=>r[1]),1);
+    return rows.map(([k,n])=>`
+      <div class="ins-chip${curVal===k?' active':''}" style="--w:${Math.round(n/max*100)}%" data-v="${insEsc(k)}" title="${insEsc(k)}" onclick="insPick('${selId}',this)">
+        <span class="n">${n}</span><span class="t">${insEsc(nameFn?nameFn(k):k)}</span>
+      </div>`).join('');
+  }
+
+  document.getElementById('ins-tmart').innerHTML=countChips('tmart',o=>o.v,tmart,'tmart',o=>o.vt==='darkstores',k=>k.replace(/^talabat mart,\s*/i,''));
+  document.getElementById('ins-zone').innerHTML =countChips('zone', o=>o.z,zone, 'zone');
+
+  // orders that already passed their deadline, per order status
+  document.getElementById('ins-delay').innerHTML=TABS.slice(1).map(t=>{
+    const n=all.filter(o=>tabMatch(o,t.k) && isLate(o) && pass(o,'delay')).length;
+    const on=delayedOnly && tab===t.k;
+    if(!n && !on) return `<div class="ins-chip ins-dcard off"><span class="dn">0</span><span class="st">${t.lbl}</span></div>`;
+    return `
+      <div class="ins-chip ins-dcard${on?' active':''}" onclick="insPickDelay('${t.k}')">
+        <span class="dn">${n}</span><span class="st">${t.lbl}</span>
+      </div>`;
+  }).join('');
+}
+
+// click on a branch / zone card: apply the filter, click again to clear it
+function insPick(id, el){
+  const v=el.dataset.v;
+  const nv=selVals[id]===v ? '' : v;
+  pickOpt(id, nv, nv);
+}
+
+// click on a delayed card: show only that status's orders that passed their deadline,
+// most delayed first. Click again to clear.
+function insPickDelay(k){
+  if(delayedOnly && tab===k){ delayedOnly=false; setTab('all'); return; }
+  tab=k; delayedOnly=true; renderOStatusBox();
+  pickOpt('sort','overdue','Most delayed first');
+}
+
+// ── VEHICLE TYPE STATS ───────────────────────────────────
+function renderVStats(){
+  const q    =document.getElementById('f-q').value.toLowerCase().trim();
+  const zone =document.getElementById('f-zone').value;
+  const vend =document.getElementById('f-vendor').value;
+  const tmart=document.getElementById('f-tmart').value;
+  const type =document.getElementById('f-type').value;
+  const pay  =document.getElementById('f-pay').value;
+  const curVeh=selVals['vtype']||'';
+  const tpl  =selVals['tpl']||'';
+
+  function pass(o){
+    if(tab!=='all' && !tabMatch(o,tab)) return false;
+    if(delayedOnly && !isLate(o)) return false;
+    if(q && !`${o.id} ${o.v} ${o.c} ${o.z} ${o.phone}`.toLowerCase().includes(q)) return false;
+    if(zone && o.z!==zone) return false;
+    if(vend && o.v!==vend) return false;
+    if(tmart && o.v!==tmart) return false;
+    if(type && o.vt!==type) return false;
+    if(pay==='cash'&&!o.cash) return false;
+    if(pay==='visa'&& o.cash) return false;
+    if(tpl && o.tpl!==tpl) return false;
+    return true;
+  }
+
+  const list=all.filter(pass);
+  const counts={};
+  VCAT_ORDER.forEach(k=>counts[k]=list.filter(o=>o.vcat===k).length);
+  const presentCats=VCAT_ORDER.filter(k=>counts[k]>0);
+
+  const curCat=curVeh.startsWith('cat:')?curVeh.slice(4):'';
+
+  const cards=[];
+  presentCats.forEach(k=>{
+    const m=VCAT_META[k];
+    cards.push(`
+    <div class="vstat-card${curCat===k?' active':''}" onclick="setVeh('${curCat===k?'':'cat:'+k}')">
+      <div class="vstat-num" style="color:${VCAT_COLOR[k]}">${counts[k]}</div>
+      <div class="vstat-label">${m.icon} ${m.lbl}</div>
+    </div>`);
+  });
+  document.getElementById('vstats-row').innerHTML=cards.join('');
+}
+
+function setVeh(v){
+  document.getElementById('f-vtype').value=v;
+  selVals['vtype']=v;
+  document.getElementById('lbl-vtype').textContent = v.startsWith('cat:')
+    ? (VCAT_META[v.slice(4)].icon+' '+VCAT_META[v.slice(4)].lbl)
+    : (v || selLabels['vtype']);
+  applyFilters();
+}
+
+// ── RIDER STATUS STATS ───────────────────────────────────
+function renderRStats(){
+  const q    =document.getElementById('f-q').value.toLowerCase().trim();
+  const zone =document.getElementById('f-zone').value;
+  const vend =document.getElementById('f-vendor').value;
+  const tmart=document.getElementById('f-tmart').value;
+  const type =document.getElementById('f-type').value;
+  const pay  =document.getElementById('f-pay').value;
+  const veh  =selVals['vtype']||'';
+  const curRs=selVals['rstatus']||'';
+  const tpl  =selVals['tpl']||'';
+
+  function pass(o){
+    if(tab!=='all' && !tabMatch(o,tab)) return false;
+    if(delayedOnly && !isLate(o)) return false;
+    if(q && !`${o.id} ${o.v} ${o.c} ${o.z} ${o.phone}`.toLowerCase().includes(q)) return false;
+    if(zone && o.z!==zone) return false;
+    if(vend && o.v!==vend) return false;
+    if(tmart && o.v!==tmart) return false;
+    if(type && o.vt!==type) return false;
+    if(pay==='cash'&&!o.cash) return false;
+    if(pay==='visa'&& o.cash) return false;
+    if(!vehPass(o, veh)) return false;
+    if(tpl && o.tpl!==tpl) return false;
+    return true;
+  }
+
+  const list=all.filter(pass).filter(o=>o.c); // only assigned couriers have a rider status
+  const counts={};
+  RS_CAT_ORDER.forEach(k=>counts[k]=list.filter(o=>o.rscat===k).length);
+  const presentCats=RS_CAT_ORDER.filter(k=>counts[k]>0);
+
+  const cards=[];
+  presentCats.forEach(k=>{
+    const m=RS_CAT_META[k];
+    cards.push(`
+    <div class="vstat-card${curRs===k?' active':''}" onclick="setRS('${curRs===k?'':k}')">
+      <div class="vstat-num" style="color:${m.color}">${counts[k]}</div>
+      <div class="vstat-label">${m.icon} ${m.lbl}</div>
+    </div>`);
+  });
+  document.getElementById('rsstats-row').innerHTML=cards.join('');
+}
+
+function setRS(v){
+  selVals['rstatus']=v;
+  applyFilters();
+}
+
+// ── CASH BLOCK STATS ─────────────────────────────────────
+function renderCBStats(){
+  const q    =document.getElementById('f-q').value.toLowerCase().trim();
+  const zone =document.getElementById('f-zone').value;
+  const vend =document.getElementById('f-vendor').value;
+  const tmart=document.getElementById('f-tmart').value;
+  const type =document.getElementById('f-type').value;
+  const pay  =document.getElementById('f-pay').value;
+  const veh  =selVals['vtype']||'';
+  const rst  =selVals['rstatus']||'';
+  const tpl  =selVals['tpl']||'';
+
+  function pass(o){
+    if(tab!=='all' && !tabMatch(o,tab)) return false;
+    if(delayedOnly && !isLate(o)) return false;
+    if(q && !`${o.id} ${o.v} ${o.c} ${o.z} ${o.phone}`.toLowerCase().includes(q)) return false;
+    if(zone && o.z!==zone) return false;
+    if(vend && o.v!==vend) return false;
+    if(tmart && o.v!==tmart) return false;
+    if(type && o.vt!==type) return false;
+    if(pay==='cash'&&!o.cash) return false;
+    if(pay==='visa'&& o.cash) return false;
+    if(!vehPass(o, veh)) return false;
+    if(!rsPass(o, rst)) return false;
+    if(tpl && o.tpl!==tpl) return false;
+    return true;
+  }
+
+  const list=all.filter(pass).filter(o=>o.c && o.bal!==null && o.bal!==undefined);
+  const seen={};
+  const uniq=[];
+  list.forEach(o=>{ if(!seen[o.c]){seen[o.c]=true;uniq.push(o);} });
+  const blockCount=uniq.filter(o=>o.bal>3000).length;
+
+  document.getElementById('cbstats-row').innerHTML=`
+    <div class="vstat-card${cashBlockOnly?' active':''}" onclick="toggleCashBlock()">
+      <div class="vstat-num" style="color:var(--red)">${blockCount}</div>
+      <div class="vstat-label">🚫 Cash Block Riders</div>
+    </div>`;
+}
+
+// ── SORT COL ─────────────────────────────────────────────
+function sc(k){
+  colSort=true;
+  const sl=document.getElementById('lbl-sort'); if(sl) sl.textContent='Sorted by column';
+  document.querySelectorAll('#opts-sort .sel-opt').forEach(el=>el.classList.remove('selected'));
+  if(sKey===k)sDir*=-1; else{sKey=k;sDir=1;}
+  document.querySelectorAll('thead th').forEach(th=>{
+    th.classList.remove('sorted');
+    const i=th.querySelector('.ico');if(i)i.textContent='↕';
+  });
+  const th=document.getElementById('th-'+k);
+  if(th){th.classList.add('sorted');const i=th.querySelector('.ico');if(i)i.textContent=sDir===1?'↓':'↑';}
+  applyFilters();
+}
+
+// ── TABLE ────────────────────────────────────────────────
+function frFmt(o){
+  if(!o.fr) return '<span class="td-nocourier">—</span>'+atMartChip(o);
+  const t=new Date(o.fr);
+  const hm=t.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+  const ago=Math.max(0,Math.round(((o.ts||Date.now())-o.fr)/60000));
+  // <2m neutral, 2-4m yellow, >4m red
+  let bg='#ecfdf5',fg='#047857',bd='#a7f3d0';
+  if(ago>4){bg='#fee2e2';fg='#b91c1c';bd='#fca5a5';}
+  else if(ago>=2){bg='#fef3c7';fg='#b45309';bd='#fcd34d';}
+  return `<div style="display:inline-flex;align-items:center;gap:8px;white-space:nowrap;">
+    <span style="font-family:var(--mono);font-size:13px;font-weight:700;color:var(--text);">${hm}</span>
+    <span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:${bg};color:${fg};border:1px solid ${bd};">${ago}m ago</span>${atMartChip(o)}
+  </div>`;
+}
+function renderTable(){
+  const tb=document.getElementById('tbody');
+  const em=document.getElementById('empty');
+  if(!fil.length){
+    tb.innerHTML='';em.style.display='block';
+    document.getElementById('empty-sub').textContent=
+      all.length?'No orders match the filters.':'Run the bookmarklet in Hurrier first.';
+    return;
+  }
+  em.style.display='none';
+  tb.innerHTML=fil.map(o=>`
+    <tr>
+      <td style="text-align:center;"><input type="checkbox" class="row-chk" data-id="${o.id}" ${selectedIds.has(o.id)?'checked':''} onclick="toggleRowSelect('${o.id}',this)"></td>
+      <td><span class="td-order">${o.id}</span></td>
+      <td><span class="td-vendor">${o.v||'—'}</span></td>
+      <td>${o.rd?'<span class="td-dl none" title="Re-delivery: the delay is counted from the original order, not this rider">📦 re-delivery</span>':dlFmt(o.dm)}</td>
+      <td>${o.c
+        ?`<span class="td-courier" style="${o.vcat==='hybrid'?'color:#ff6b2b;font-weight:600;':''}">${o.c}</span>${stackBadge(o)}${riderBadge(o)}`
+        :`<span class="td-nocourier">No courier</span>`}</td>
+      <td>${o.phone
+        ?`<a href="tel:${o.phone}" style="font-family:var(--mono);font-size:12px;color:var(--blu);text-decoration:none;font-weight:600;">${o.phone}</a>`
+        :`<span class="td-nocourier">—</span>`}</td>
+      <td>${balFmt(o)}</td>
+      <td>${vehBadge(o)}</td>
+      <td>${frFmt(o)}</td>
+      <td>${sbadge(o.s)}${statusTime(o)}</td>
+      <td style="font-size:13px;color:var(--text2);white-space:nowrap">${o.z||'—'}</td>
+      <td>${o.cash
+        ? '<span class="pay-cash">💵 Cash</span>'
+        : '<span class="pay-visa">💳 Visa</span>'
+      }</td>
+      <td>${followCell(o)}</td>
+      <td>
+        <button onclick="copyRow(this)" data-id="${o.id}" data-cash="${o.cash}" style="padding:4px 10px;border-radius:6px;border:1.5px solid var(--border2);background:var(--card);cursor:pointer;font-size:12px;font-weight:600;color:var(--text2);font-family:var(--sans);transition:all .13s;" onmouseover="this.style.background='var(--bg)'" onmouseout="this.style.background='var(--card)'">Copy</button>
+      </td>
+    </tr>`).join('');
+  const chkAll=document.getElementById('chk-all');
+  if(chkAll) chkAll.checked = fil.length>0 && fil.every(o=>selectedIds.has(o.id));
+  updateSelectionUI();
+}
+
+// ── MULTI-SELECT + BULK COPY ─────────────────────────────
+let selectedIds=new Set();
+
+function toggleRowSelect(id,cb){
+  if(cb.checked) selectedIds.add(id); else selectedIds.delete(id);
+  const chkAll=document.getElementById('chk-all');
+  if(chkAll) chkAll.checked = fil.length>0 && fil.every(o=>selectedIds.has(o.id));
+  updateSelectionUI();
+}
+
+function toggleAllSelect(cb){
+  if(cb.checked) fil.forEach(o=>selectedIds.add(o.id));
+  else fil.forEach(o=>selectedIds.delete(o.id));
+  document.querySelectorAll('.row-chk').forEach(el=>{el.checked=selectedIds.has(el.dataset.id);});
+  updateSelectionUI();
+}
+
+function clearSelection(){
+  selectedIds.clear();
+  document.querySelectorAll('.row-chk').forEach(el=>{el.checked=false;});
+  const chkAll=document.getElementById('chk-all');
+  if(chkAll) chkAll.checked=false;
+  updateSelectionUI();
+}
+
+function updateSelectionUI(){
+  const n=selectedIds.size;
+  const cb=document.getElementById('btn-copy-selected');
+  const cl=document.getElementById('btn-clear-selected');
+  const sc=document.getElementById('sel-count');
+  if(sc) sc.textContent=n;
+  if(cb) cb.style.display=n>0?'inline-flex':'none';
+  if(cl) cl.style.display=n>0?'inline-flex':'none';
+}
+
+function copySelected(){
+  if(!selectedIds.size) return;
+  const orders=all.filter(o=>selectedIds.has(o.id));
+  const txt=orders.map(o=>orderCopyText(o)).join('\n\n————————\n\n');
+  navigator.clipboard.writeText(txt).catch(()=>{
+    const t=document.getElementById('clip');t.value=txt;t.select();document.execCommand('copy');
+  });
+  toast(`✅ Copied ${orders.length} order${orders.length!==1?'s':''}!`);
+}
+
+function orderCopyText(o){
+  const dm=o.dm!==null&&o.dm!==undefined?(o.dm<0?'-'+Math.abs(o.dm)+'min':'+'+o.dm+'min'):'—';
+  const payment=o.cash?'Cash':'Visa';
+  const bal=(o.bal===null||o.bal===undefined)?'—':fmtMoney(o.bal);
+  return `Order: ${o.id}\nVendor: ${o.v||'—'}\nCourier: ${o.c||'No courier'}${o.stackCount>=2?' (stacked x'+o.stackCount+')':''}\nRider status: ${o.rs||'—'}\nPhone: ${o.phone||'—'}\nBalance: ${bal}\nVehicle: ${o.veh||'—'}\nFOOD IS READY AT: ${o.fr?new Date(o.fr).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'—'}\nStatus: ${o.s||'—'}\nZone: ${o.z||'—'}\nDelay: ${dm}\nPayment: ${payment}`;
+}
+
+// ── COPY ROW ─────────────────────────────────────────────────
+function copyRow(btn){
+  const id=btn.dataset.id;
+  const o=all.find(x=>x.id===id)||{};
+  const txt=orderCopyText(o);
+  navigator.clipboard.writeText(txt).catch(()=>{
+    const t=document.getElementById('clip');t.value=txt;t.select();document.execCommand('copy');
+  });
+  toast('✅ Copied!');
+}
+
+// ── EXPORT ───────────────────────────────────────────────
+function exportXLSX(){
+  const cols=['id','v','dm','c','stackCount','rs','phone','bal','veh','s','z','cash'];
+  const heads=['Order #','Vendor','Delay (min)','Courier','Stack Count','Rider Status','Phone','Balance','Vehicle','Status','Zone','Payment'];
+  const data=[heads,...fil.map(o=>cols.map(k=>{
+    if(k==='cash') return o.cash?'Cash':'Visa';
+    return o[k]??'';
+  }))];
+  const ws=XLSX.utils.aoa_to_sheet(data);
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'Orders');
+  XLSX.writeFile(wb,`hurrier_${new Date().toISOString().slice(0,16).replace('T','_')}.xlsx`);
+  toast('✅ Excel file exported');
+}
+
+function exportCashBlockXLSX(){
+  const seen={};
+  const riders=[];
+  all.forEach(o=>{
+    if(!o.c || o.bal===null || o.bal===undefined || o.bal<=3000) return;
+    if(seen[o.c]) return;
+    seen[o.c]=true;
+    riders.push(o);
+  });
+  if(!riders.length){ toast('No cash block riders'); return; }
+  const cols=['c','phone','bal','veh','rs','z'];
+  const heads=['Courier','Phone','Balance','Vehicle','Rider Status','Zone'];
+  const data=[heads,...riders.map(o=>cols.map(k=>o[k]??''))];
+  const ws=XLSX.utils.aoa_to_sheet(data);
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'Cash Block Riders');
+  XLSX.writeFile(wb,`cash_block_riders_${new Date().toISOString().slice(0,16).replace('T','_')}.xlsx`);
+  toast(`✅ ${riders.length} cash block riders exported`);
+}
+
+function copySlack(){
+  const late=fil.filter(o=>o.dm!==null&&o.dm<0);
+  const risk=fil.filter(o=>o.dm!==null&&o.dm>=0&&o.dm<15);
+  const nc  =fil.filter(o=>!o.c?.trim());
+  let m=`🛵 *Hurrier Snapshot* — ${new Date().toLocaleTimeString('en-EG')}\n`;
+  m+=`Total: *${fil.length}* | 🔴 Delay: *${late.length}* | ⚡ At risk: *${risk.length}* | No courier: *${nc.length}*\n`;
+  if(late.length){
+    m+=`\n*🔴 Delay:*\n`;
+    late.slice(0,8).forEach(o=>{const a=Math.abs(o.dm),h=Math.floor(a/60),mn=a%60;m+=`• \`${o.id}\` ${o.v} — ${o.c||'No courier'} ${o.phone?'('+o.phone+')':''} (${h?h+'h ':''}${mn}m)\n`;});
+  }
+  const ta=document.getElementById('clip');ta.value=m;ta.select();document.execCommand('copy');
+  toast('📋 Slack message copied!');
+}
+
+function copyLink(){
+  const u='https://mohabatef-png.github.io/hurrier-followup-dashboard/?hub='+currentHub;
+  navigator.clipboard.writeText(u).catch(()=>{const t=document.getElementById('clip');t.value=u;t.select();document.execCommand('copy');});
+  toast('🔗 Link copied!');
+}
+
+// ── COUNTDOWN ────────────────────────────────────────────
+function resetCD(){
+  cds=180;if(cdT)clearInterval(cdT);
+  cdT=setInterval(()=>{
+    cds--;
+    const m=Math.floor(cds/60),s=cds%60;
+    const txt=`${m}:${String(s).padStart(2,'0')}`;
+    const el=document.getElementById('cd');if(el)el.textContent=txt;
+    const el2=document.getElementById('cd2');if(el2)el2.textContent=txt;
+    const el3=document.getElementById('cd3');if(el3)el3.textContent=txt;
+    if(cds<=0){clearInterval(cdT);loadData();}
+  },1000);
+}
+
+// ── TOAST ────────────────────────────────────────────────
+let _tt=null;
+function toast(m){const e=document.getElementById('toast');e.textContent=m;e.classList.add('on');clearTimeout(_tt);_tt=setTimeout(()=>e.classList.remove('on'),3000);}
+
+// ── HIDE / SHOW SUMMARY CARDS ────────────────────────────
+function setSummary(hidden){
+  document.getElementById('summary-wrap').style.display=hidden?'none':'';
+  const b=document.getElementById('btn-summary');
+  b.textContent=hidden?'▼ Show summary':'▲ Hide summary';
+  b.classList.toggle('on',hidden);
+  try{ localStorage.setItem('tmart_summary_hidden',hidden?'1':'0'); }catch(e){}
+}
+function toggleSummary(){
+  setSummary(document.getElementById('summary-wrap').style.display!=='none');
+}
+
+// ── RESET FILTERS ────────────────────────────────────────
+function resetFilters(){
+  document.getElementById('f-q').value='';
+  document.getElementById('f-zone').value='';
+  selVals['zone']='';
+  document.getElementById('lbl-zone').textContent='All zones';
+  document.getElementById('f-vendor').value='';
+  document.getElementById('f-tmart').value='';
+  selVals['tmart']='';
+  document.getElementById('lbl-tmart').textContent='All T-Mart branches';
+  document.getElementById('f-type').value='';
+  document.getElementById('f-pay').value='';
+  document.getElementById('f-vtype').value='';
+  selVals['vtype']='';
+  document.getElementById('lbl-vtype').textContent='All vehicle types';
+  selVals['rstatus']='';
+  document.getElementById('f-tpl').value='';
+  selVals['tpl']='';
+  document.getElementById('lbl-tpl').textContent='All 3PLs';
+  setSortMode('overdue','Most delayed first');
+  document.querySelectorAll('#opts-sort .sel-opt').forEach((el,i)=>el.classList.toggle('selected',i===0));
+  tab='all';
+  renderOStatusBox();
+  stackedOnly=false;
+  delayedOnly=false;
+  document.getElementById('btn-stack')?.classList.remove('on');
+  cashBlockOnly=false;
+  document.getElementById('btn-cashblock')?.classList.remove('on');
+  issuesOnly=false;
+  document.getElementById('btn-issues')?.classList.remove('on');
+  applyFilters();
+}
+
+function isFiltered(){
+  return document.getElementById('f-q').value.trim()!==''
+    || document.getElementById('f-zone').value!==''
+    || document.getElementById('f-vendor').value!==''
+    || (selVals['tmart']||'')!==''
+    || document.getElementById('f-type').value!==''
+    || document.getElementById('f-pay').value!==''
+    || (selVals['vtype']||'')!==''
+    || (selVals['rstatus']||'')!==''
+    || (selVals['tpl']||'')!==''
+    || tab!=='all'
+    || stackedOnly
+    || delayedOnly
+    || cashBlockOnly
+    || issuesOnly;
+}
+
+// ── SEARCHABLE SELECT ────────────────────────────────────────
+const selVals={'zone':'','vendor':'','tmart':'','type':'','pay':'','vtype':'','rstatus':'','ostatus':'','sort':'overdue','tpl':''};
+const selLabels={'zone':'All zones','vendor':'All vendors','tmart':'All T-Mart branches','type':'All types','pay':'All payments','vtype':'All vehicle types','ostatus':'All statuses','sort':'Most delayed first','tpl':'All 3PLs'};
+
+function toggleSel(id){
+  const drop=document.getElementById('drop-'+id);
+  const box=document.getElementById('box-'+id);
+  const isOpen=drop.classList.contains('open');
+  ['zone','vendor','tmart','tpl','type','pay','vtype','ostatus','sort'].forEach(k=>{
+    document.getElementById('drop-'+k)?.classList.remove('open');
+    document.getElementById('box-'+k)?.classList.remove('open');
+  });
+  if(!isOpen){
+    drop.classList.add('open');
+    box.classList.add('open');
+    const inp=drop.querySelector('.sel-search');
+    if(inp){inp.value='';filterOpts(id,'');inp.focus();}
+  }
+}
+
+function filterOpts(id,q){
+  const opts=document.querySelectorAll('#opts-'+id+' .sel-opt');
+  opts.forEach(o=>{
+    o.classList.toggle('hidden', q&&!o.textContent.toLowerCase().includes(q.toLowerCase()));
+  });
+}
+
+function pickOpt(id,val,lbl){
+  selVals[id]=val;
+  document.getElementById('lbl-'+id).textContent=lbl||selLabels[id];
+  document.getElementById('f-'+id).value=val;
+  document.getElementById('drop-'+id).classList.remove('open');
+  document.getElementById('box-'+id).classList.remove('open');
+  document.querySelectorAll('#opts-'+id+' .sel-opt').forEach(el=>{
+    el.classList.toggle('selected',(el.getAttribute('onclick')||'').startsWith("pickOpt('"+id+"','"+val+"'"));
+  });
+  if(id==='sort') setSortMode(val,lbl);
+  applyFilters();
+}
+
+function buildSelOpts(id,items,ph){
+  const container=document.getElementById('opts-'+id);
+  const cur=selVals[id];
+  container.innerHTML=`<div class="sel-opt${!cur?' selected':''}" onclick="pickOpt('${id}','','${ph}')">${ph}</div>`
+    +items.map(v=>`<div class="sel-opt${cur===v?' selected':''}" onclick="pickOpt('${id}','${v.replace(/'/g,"\'")}','${v.replace(/'/g,"\'")}') ">${v}</div>`).join('');
+  const sel=document.getElementById('f-'+id);
+  sel.innerHTML=`<option value="">${ph}</option>`+items.map(v=>`<option value="${v}"${cur===v?' selected':''}>${v}</option>`).join('');
+}
+
+document.addEventListener('click',e=>{
+  if(!e.target.closest('.sel-wrap')){
+    ['zone','vendor','tmart','tpl','type','pay','vtype','ostatus','sort'].forEach(k=>{
+      document.getElementById('drop-'+k)?.classList.remove('open');
+      document.getElementById('box-'+k)?.classList.remove('open');
+    });
+  }
+});
+
+// ── ACCESS CONTROL ──────────────────────────────────────
+let accessState = {email:null, idToken:null, isManager:false, isSuperAdmin:false};
+
+function acAPI(action, extra){
+  return fetch(ACCESS_API_URL, {
+    method:'POST',
+    headers:{'Content-Type':'text/plain;charset=utf-8'},
+    body: JSON.stringify(Object.assign({action, idToken: accessState.idToken}, extra||{}))
+  }).then(r=>r.json());
+}
+
+function startAccessControl(){
+  if(typeof google==='undefined' || !google.accounts){
+    // Google script blocked/offline — retry shortly
+    setTimeout(startAccessControl, 500);
+    return;
+  }
+  google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: onGoogleCredential });
+  google.accounts.id.renderButton(document.getElementById('g_id_signin'), {theme:'outline', size:'large', text:'signin_with'});
+  const cached = sessionStorage.getItem('tmart_id_token');
+  if(cached){ accessState.idToken = cached; checkAccess(); }
+  else { google.accounts.id.prompt(); }
+}
+
+function onGoogleCredential(resp){
+  accessState.idToken = resp.credential;
+  sessionStorage.setItem('tmart_id_token', resp.credential);
+  checkAccess();
+}
+
+function checkAccess(){
+  document.getElementById('gate-body').querySelector('p').style.display='none';
+  document.getElementById('g_id_signin').style.display='none';
+  document.getElementById('gate-status').style.display='block';
+  document.getElementById('gate-denied').style.display='none';
+  acAPI('checkAccess', {hub: currentHub}).then(res=>{
+    if(!res.ok){
+      sessionStorage.removeItem('tmart_id_token');
+      showGateError('Something went wrong while signing in, please try again');
+      return;
+    }
+    accessState.email = res.email || null;
+    accessState.isManager = !!res.isManager;
+    accessState.isSuperAdmin = !!res.isSuperAdmin;
+    if(!res.allowed){
+      showGateError('You don\'t have access to this hub. Contact the hub manager to get added.');
+      return;
+    }
+    document.getElementById('access-gate').classList.add('hidden');
+    if(accessState.isManager || accessState.isSuperAdmin){
+      document.getElementById('btn-mgr-open').classList.add('show');
+      const bs=document.getElementById('btn-sup');
+      if(bs && TRACK_ON){ bs.href='supervisor.html?hub='+encodeURIComponent(currentHub); bs.style.display='inline-flex'; }
+    }
+    bootApp();
+  }).catch(()=>{
+    showGateError('Could not reach the access server, check your connection and try again.');
+  });
+}
+
+function showGateError(msg){
+  document.getElementById('gate-status').style.display='none';
+  const d=document.getElementById('gate-denied');
+  d.textContent=msg;
+  d.style.display='block';
+  document.getElementById('g_id_signin').style.display='flex';
+  document.getElementById('gate-body').querySelector('p').style.display='block';
+}
+
+// ── MANAGE ACCESS MODAL ──────────────────────────────────
+function openMgrModal(){ document.getElementById('mgr-modal-bg').classList.remove('hidden'); renderMgrModal(); }
+function closeMgrModal(){ document.getElementById('mgr-modal-bg').classList.add('hidden'); }
+
+function rowHtml(email){
+  return `<div class="mgr-row"><span>${email}</span><button onclick="mgrRemoveEmail('${email}')">Remove</button></div>`;
+}
+
+function renderMgrModal(){
+  const cur = HUBS.find(h=>h.slug===currentHub);
+  let html = `<h4>Emails allowed to view "${cur?cur.lbl:currentHub}"</h4>
+    <div id="mgr-allowed-list" class="mgr-empty">Loading…</div>
+    <div class="mgr-add-row">
+      <input type="email" id="mgr-add-input" placeholder="name@talabat.com">
+      <button onclick="mgrAddEmail()">Add</button>
+    </div>`;
+  if(accessState.isSuperAdmin){
+    html += `<h4>Super Admins (Super Admin only)</h4>
+      <div id="mgr-super-list" class="mgr-empty">Loading…</div>
+      <div class="mgr-add-row">
+        <input type="email" id="mgr-add-super" placeholder="name@talabat.com" onkeydown="if(event.key==='Enter')mgrAddSuper()">
+        <button onclick="mgrAddSuper()">Add</button>
+      </div>
+      <h4>Hub Managers (Super Admin only)</h4><div id="mgr-managers-list" class="mgr-empty">Loading…</div>`;
+  }
+  document.getElementById('mgr-body').innerHTML = html;
+  refreshAllowedList();
+  if(accessState.isSuperAdmin){ refreshSuperList(); refreshManagersList(); }
+}
+
+function refreshAllowedList(){
+  acAPI('listAllowed', {hub: currentHub}).then(res=>{
+    const el = document.getElementById('mgr-allowed-list');
+    if(!res.ok){ el.innerHTML='<div class="mgr-empty">You are not authorized to view this list</div>'; return; }
+    el.innerHTML = res.emails.length ? res.emails.map(rowHtml).join('') : '<div class="mgr-empty">No emails added yet</div>';
+  });
+}
+
+function mgrAddEmail(){
+  const input = document.getElementById('mgr-add-input');
+  const val = input.value.trim();
+  if(!val) return;
+  acAPI('addEmail', {hub: currentHub, newEmail: val}).then(res=>{
+    input.value='';
+    if(res.ok){
+      document.getElementById('mgr-allowed-list').innerHTML =
+        res.emails.length ? res.emails.map(rowHtml).join('') : '<div class="mgr-empty">No emails added yet</div>';
+    }
+  });
+}
+
+function mgrRemoveEmail(email){
+  acAPI('removeEmail', {hub: currentHub, targetEmail: email}).then(res=>{ if(res.ok) refreshAllowedList(); });
+}
+
+function esc(v){
+  return String(v).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+const MGR_ERRORS = {
+  bad_email:'Please enter a valid email address',
+  not_authorized:'You are not authorized to do this',
+  cannot_remove_self:'You cannot remove yourself',
+  cannot_remove_fixed:'This super admin is set in the script and can only be removed from Code.gs'
+};
+function mgrFail(res){ alert(MGR_ERRORS[res && res.error] || 'Something went wrong, please try again'); }
+
+// ---- Hub managers (multiple per hub) ----
+function renderManagers(list){
+  const el = document.getElementById('mgr-managers-list');
+  if(!el) return;
+  el.className = '';
+  el.innerHTML = HUBS.map(h=>{
+    const emails = list.filter(x=>x.hub===h.slug).map(x=>x.email);
+    const rows = emails.length
+      ? emails.map(e=>`<div class="mgr-row"><span class="em" title="${esc(e)}">${esc(e)}</span>
+          <button data-hub="${h.slug}" data-email="${esc(e)}" onclick="mgrRemoveManager(this)">Remove</button></div>`).join('')
+      : '<div class="mgr-empty">No manager yet</div>';
+    return `<div class="mgr-hub"><div class="mgr-hub-name">${esc(h.lbl)}</div>${rows}
+      <div class="mgr-add-row">
+        <input type="email" id="mgr-add-${h.slug}" placeholder="manager@talabat.com" onkeydown="if(event.key==='Enter')mgrAddManager('${h.slug}')">
+        <button onclick="mgrAddManager('${h.slug}')">Add</button>
+      </div></div>`;
+  }).join('');
+}
+
+function refreshManagersList(){
+  acAPI('getManagers', {}).then(res=>{
+    if(!res.ok){ document.getElementById('mgr-managers-list').innerHTML=''; return; }
+    renderManagers(res.managers);
+  });
+}
+
+function mgrAddManager(hub){
+  const input = document.getElementById('mgr-add-'+hub);
+  const val = input.value.trim();
+  if(!val) return;
+  acAPI('addManager', {hub, managerEmail: val}).then(res=>{
+    if(res.ok) renderManagers(res.managers); else mgrFail(res);
+  });
+}
+
+function mgrRemoveManager(btn){
+  if(!confirm('Remove ' + btn.dataset.email + ' as manager?')) return;
+  acAPI('removeManager', {hub: btn.dataset.hub, managerEmail: btn.dataset.email}).then(res=>{
+    if(res.ok) renderManagers(res.managers); else mgrFail(res);
+  });
+}
+
+// ---- Super admins ----
+function renderSuperAdmins(list){
+  const el = document.getElementById('mgr-super-list');
+  if(!el) return;
+  el.className = '';
+  el.innerHTML = list.map(a=>{
+    const isMe = accessState.email && a.email === accessState.email;
+    const tag = a.fixed ? '<span class="mgr-tag">Owner</span>' : (isMe ? '<span class="mgr-tag">You</span>' : '');
+    const btn = (a.fixed || isMe) ? '' : `<button data-email="${esc(a.email)}" onclick="mgrRemoveSuper(this)">Remove</button>`;
+    return `<div class="mgr-row"><span class="em" title="${esc(a.email)}">${esc(a.email)}${tag}</span>${btn}</div>`;
+  }).join('');
+}
+
+function refreshSuperList(){
+  acAPI('listSuperAdmins', {}).then(res=>{
+    if(res.ok) renderSuperAdmins(res.superAdmins);
+    else document.getElementById('mgr-super-list').innerHTML='';
+  });
+}
+
+function mgrAddSuper(){
+  const input = document.getElementById('mgr-add-super');
+  const val = input.value.trim();
+  if(!val) return;
+  if(!confirm('Give ' + val + ' full Super Admin access (all hubs, managers and super admins)?')) return;
+  acAPI('addSuperAdmin', {newEmail: val}).then(res=>{
+    if(res.ok){ input.value=''; renderSuperAdmins(res.superAdmins); } else mgrFail(res);
+  });
+}
+
+function mgrRemoveSuper(btn){
+  if(!confirm('Remove ' + btn.dataset.email + ' as Super Admin?')) return;
+  acAPI('removeSuperAdmin', {targetEmail: btn.dataset.email}).then(res=>{
+    if(res.ok) renderSuperAdmins(res.superAdmins); else mgrFail(res);
+  });
+}
+
+
+// ── MART ISSUES: flags + captain log (backed by Tracking.gs) ─────────────
+const TRACK_ON = !/^PASTE_/.test(TRACK_API_URL);
+const REASONS_UI = {
+  fake_ready:     ['Fake ready',            'جاهز وهمي'],
+  missing_item:   ['Missing item',          'صنف ناقص'],
+  mart_slow:      ['Mart slow to prepare',  'المارت بطيء في التجهيز'],
+  waiting_rider2: ['Waiting for 2nd rider', 'مستني طيار تاني'],
+  rider_issue:    ['Rider issue',           'مشكلة من الطيار'],
+  rider_forgot:   ['Rider forgot to pick an item', 'الطيار نسي يستلم صنف'],
+  mart_forgot:    ['Mart forgot to add an item',   'المارت نسي يحط صنف'],
+  item_change:    ['Item change',                  'تغيير في الأصناف'],
+  rider_no_show:  ['Rider accepted but did not go to the mart', 'الطيار قبل ومراحش'],
+  rider_vehicle:  ['Rider vehicle / equipment problem',        'عطل أو مشكلة في الأداة'],
+  no_riders:      ['No rider accepting the offers',            'مفيش طيارين بيقبلوا'],
+  ops_manual:     ['Manual undispatch (operations decision)',  'قرار تشغيلي'],
+  other:          ['Other',                 'أخرى']
+};
+const LOG_ERRORS = {
+  auth:'Session expired — reload the page and sign in again',
+  forbidden:'You do not have access to log on this hub',
+  not_found:'This case is already closed — refresh the page',
+  busy:'Server busy, try again in a moment',
+  bad_request:'Pick a cause first'
+};
+let casesMap = {}, trackErr = '', logState = {id:null}, trackRules = null;
+function normRule(x){ return String(x||'').toLowerCase().replace(/^issue::/,'').replace(/\s+/g,' ').replace(/\.$/,'').trim().slice(0,55); }
+// who is responsible for an undispatch: rules kept by the super admin (break name + reason as in Hurrier); falls back to what the bookmarklet decided
+function dropWho(d){
+  if(!Array.isArray(trackRules)) return d.w||'u';
+  const ni=normRule(d.it), nr=normRule(d.r); let best=null,bs=-1;
+  trackRules.forEach(x=>{ const xi=normRule(x.it), xr=normRule(x.r); if(!xi&&!xr) return; if(xi&&xi!==ni) return; if(xr&&xr!==nr) return; const sc=(xr?2:0)+(xi?1:0); if(sc>bs){ bs=sc; best=x.w; } });
+  if(best) return best;
+  if(!ni&&!nr&&/event_bus_consumer/i.test(String(d.pb||''))) return 's';
+  return 'u';
+}
+
+function trAPI(action, extra){
+  return fetch(TRACK_API_URL, {
+    method:'POST',
+    headers:{'Content-Type':'text/plain;charset=utf-8'},
+    body: JSON.stringify(Object.assign({action, idToken: accessState.idToken, hub: currentHub}, extra||{}))
+  }).then(r=>r.json());
+}
+
+async function loadCases(){
+  if(!TRACK_ON) return;
+  try{
+    const res = await trAPI('live');
+    if(res.ok){
+      casesMap = {}; if(res.cfg&&Array.isArray(res.cfg.rules)) trackRules = res.cfg.rules;
+      (res.cases||[]).forEach(c=>{ casesMap[c.id]=c; });
+      trackErr = '';
+    } else {
+      if(res.error==='auth' && trackErr!=='auth') toast('Mart-issue tracking: session expired — reload the page to sign in again');
+      trackErr = res.error || 'error';
+    }
+  }catch(e){ trackErr = 'net'; }
+  applyFilters();
+  updateIssueBtn();
+}
+
+// flags that are active for this order right now
+function caseFlags(o){
+  if(o.rd) return ['re_delivery'];          // missing-item re-delivery: never a rider/mart wait flag
+  const f = [];
+  if(o.ud>0) f.push('undispatched');        // a rider accepted it and it went back to the queue (from the order timeline)
+  const c = casesMap[o.id];
+  if(!c) return f;
+  if(o._s==='accepted'){
+    if(c.rl) f.push('rider_late');
+    if(c.ms && earlyReady(o)) f.push('mart_suspect');   // ready pressed far too early, the rider can still be on his way
+  }
+  if(o._s==='near_pickup'){
+    // food ready -> only "Fake ready suspect"; no ready yet -> only "Late preparation"
+    if(o.fr){ const md = martDropOf(o); if(c.ms && (earlyReady(o) || md)) f.push('mart_suspect'); if(c.rp && !md) f.push('rider_pickup'); }
+    else if(c.nr) f.push('mart_not_ready');
+  }
+  return f;
+}
+
+// ready pressed AFTER Hurrier's expected prep time = late preparation (the ready is genuine, never "fake ready")
+function lateReady(o){
+  return !!(o.fr && o.cf && o.pd && (o.fr-o.cf)/1000 > o.pd);
+}
+
+// fake-ready sign: the mart pressed ready much earlier than Hurrier's expected preparation time (same rule as Tracking.gs)
+function earlyReady(o){
+  if(!o.fr || !o.cf || !o.pd) return null;
+  const act=(o.fr-o.cf)/1000;
+  return (act < 0.5*o.pd && (o.pd-act) >= 60) ? {act:Math.max(0,act)/60, exp:o.pd/60} : null;
+}
+
+// ── status times (bookmarklet fields ac/np/pu/lp/nd) ──
+const TL_STEPS=[['accepted','ac','Accepted'],['near_pickup','np','Near Pickup'],['picked_up','pu','Picked Up'],['left_pickup','lp','Left Pickup'],['near_dropoff','nd','Near Dropoff']];
+const tlOpen=new Set();
+function tlFmt(ms,sec){ return new Date(ms).toLocaleTimeString([], sec?{hour:'numeric',minute:'2-digit',second:'2-digit'}:{hour:'numeric',minute:'2-digit'}); }
+function statusTime(o){
+  const cur=TL_STEPS.filter(x=>x[0]===o._s)[0];
+  if(!cur) return '';
+  let t=o[cur[1]]; if(cur[0]==='near_pickup' && !t){ const c=casesMap[o.id]; t=c&&c.np; }
+  if(!t) return '';
+  const m=Math.max(0,Math.round(((o.ts||Date.now())-t)/60000));
+  const rows=TL_STEPS.map(x=>{ let v=o[x[1]]; if(x[0]==='near_pickup'&&!v){const c=casesMap[o.id];v=c&&c.np;} return v?`<div><span>${x[2]}</span><b>${tlFmt(v,true)}</b></div>`:''; }).join('');
+  const id=String(o.id).replace(/[^0-9A-Za-z_-]/g,'');
+  return `<span class="sb-tl${tlOpen.has(id)?' open':''}" data-tl="${id}" title="Tap for all status times">${tlFmt(t)} · ${m}m<span class="caret">▾</span><span class="sb-tl-list">${rows}</span></span>`;
+}
+document.addEventListener('click',function(e){
+  const t=e.target.closest&&e.target.closest('.sb-tl'); if(!t) return;
+  const id=t.getAttribute('data-tl'); const on=t.classList.toggle('open');
+  if(on) tlOpen.add(id); else tlOpen.delete(id);
+});
+
+// "at mart Xm": how long the rider has been at the mart (exact arrival time `np` from bookmarklet v2, else the tracker's estimate)
+function atMartChip(o){
+  if(o._s!=='near_pickup') return '';
+  const c = casesMap[o.id];
+  const np = o.np || (c && c.np) || 0;
+  if(!np) return '';
+  const m = Math.max(0, Math.round(((o.ts||Date.now())-np)/60000));
+  let bg='#ecfdf5',fg='#047857',bd='#a7f3d0';
+  if(m>=5){bg='#fee2e2';fg='#b91c1c';bd='#fca5a5';} else if(m>=2){bg='#fef3c7';fg='#b45309';bd='#fcd34d';}
+  return ` <span title="Time since the rider reached the mart (Near Pickup)" style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:${bg};color:${fg};border:1px solid ${bd};white-space:nowrap;">🛵 at mart ${m}m</span>`;
+}
+
+const udOpen = new Set();
+// Hurrier tag "large_order": information only. Packing / handing it over takes longer, so the rider waiting limit after ready is longer
+function largeChip(o){
+  if(!o.lg) return '';
+  return `<span class="iss-b iss-lg" title="Large order (Hurrier tag). More time at the mart is normal: the fake-ready waiting limit is longer for these orders">📦 Large order</span>`;
+}
+// large order split between several riders (one delivery per rider): information only, tap to see every rider
+function splitChip(o){
+  const l = o.sp;
+  if(!l || l.length<2) return '';
+  const uid = 'sp'+String(o.id).replace(/[^0-9A-Za-z_-]/g,'');
+  const lines = l.map(x=>`<span class="ud-note"><b>${esc(x.n||'?')}</b>${x.n && x.n===o.c ? ' ◀ this row':''} · ${esc(String(x.s||'').replace(/_/g,' '))}${x.np?' · at mart '+tlFmt(x.np,true):''}${x.pu?' · picked up '+tlFmt(x.pu,true):''}</span>`).join('');
+  return `<span class="ud-wrap${udOpen.has(uid)?' open':''}" data-ud="${uid}"><span class="iss-b iss-sp" style="cursor:pointer" title="Tap for details. A large order split between several riders: each rider has his own row. This is normal, not a re-assignment">👥 Split · ${l.length} riders <span class="caret">▾</span></span><span class="ud-list">${lines}</span></span>`;
+}
+document.addEventListener('click',function(e){
+  const b = e.target.closest && e.target.closest('.iss-ud, .iss-sp'); if(!b) return;
+  const w = b.closest('.ud-wrap'); if(!w) return;
+  const id = w.getAttribute('data-ud'); const on = w.classList.toggle('open');
+  if(on) udOpen.add(id); else udOpen.delete(id);
+});
+
+// a PREVIOUS rider gave this order back because of the mart (classified by the bookmarklet, w === 'm')
+function martDropOf(o){ const l=o.ul||[]; for(let i=l.length-1;i>=0;i--){ if(l[i]&&dropWho(l[i])==='m') return l[i]; } return null; }
+function prevRiderNote(o){ const d=martDropOf(o); if(!d) return ''; const why=String(d.r||d.it||'mart').replace(/^Vendor\s*-\s*/i,''); return `<span style="display:block;white-space:normal;max-width:240px;font-size:11px;line-height:1.3;margin:2px 0 0 2px;color:#9a3412">↩ Previous rider re-dispatched it: <b>${esc(why)}</b></span>`; }
+function flagBadge(o, k){
+  const c = casesMap[o.id] || {};
+  const now = o.ts || Date.now();
+  if(k==='undispatched'){
+    const l = o.ul || [];
+    const held = Math.round(l.reduce((a,x)=>a+(Number(x.h)||0),0));
+    const man = l.filter(x=>x.m).length;
+    const kind = !l.length ? '' : (man===l.length ? ' · manual' : (man ? ' · manual+auto' : ' · auto'));
+    const lines = l.slice(-3).map(x=>`<span class="ud-note">${esc(x.n||'?')} · held ${x.h}m · ${x.it?esc(x.it):(x.m?'manual':'auto')}${x.r?' · '+esc(x.r):''} · <b>${({m:'mart',s:'system',o:'order',u:'unclassified',r:'rider'})[dropWho(x)]||'rider'}</b></span>`).join('');
+    const uid = String(o.id).replace(/[^0-9A-Za-z_-]/g,'');
+    return `<span class="ud-wrap${udOpen.has(uid)?' open':''}" data-ud="${uid}"><span class="iss-b iss-ud" style="cursor:pointer" title="Tap for details. A rider accepted this order and it was then returned to the queue (undispatch). Counts only accepted orders, not offers that were ignored">🔄 Undispatched ×${o.ud}${l.length?' · held '+held+'m':''}${kind} <span class="caret">▾</span></span><span class="ud-list">${lines}</span></span>`;
+  }
+  if(k==='re_delivery'){
+    const t = o.rdt ? ' · from '+tlFmt(o.rdt) : '';
+    return `<span class="iss-b iss-rd" title="A new delivery was opened after the first one was completed (missing / changed item). Delay and times are NOT the rider's fault. The captain decides the exact cause with Log cause">📦 Re-delivery${t}</span>`;
+  }
+  if(k==='rider_late'){
+    if(o.eta){
+      const late = Math.max(0, Math.round((now-o.eta)/60000));
+      return `<span class="iss-b iss-rider" title="Food is ready and the rider has not reached the mart after Hurrier's estimated arrival time">🛵 Rider late · ETA ${tlFmt(o.eta)} · +${late}m</span>`;
+    }
+    const base = o.ac || o.fr || 0;
+    const age = base ? Math.max(0, Math.round((now-base)/60000)) : 0;
+    return `<span class="iss-b iss-rider" title="Food is ready but the rider has not reached the mart. Counted from the moment he accepted">🛵 Rider late · accepted ${age}m</span>`;
+  }
+  if(k==='rider_pickup'){
+    const w = Math.max(0, Math.round((now-Math.max(o.fr||0, o.np||c.np||0))/60000));
+    return `<span class="iss-b iss-rider" title="The mart marked the order ready at a normal time and the rider is still at the mart without pressing Picked Up. Counted from the ready time. Neutral until the captain logs the cause: it is counted on the rider only if the captain confirms a rider-side cause">⏱ Waiting after ready · ${w}m</span>`;
+  }
+  if(k==='mart_suspect'){
+    const er = earlyReady(o);
+    const w = Math.max(0, Math.round((now-Math.max(o.fr||0, o.np||c.np||0))/60000));
+    const why = er ? `ready after ${Math.round(er.act*10)/10}m (expected ${Math.round(er.exp*10)/10}m)` : `ready ${w}m ago`;
+    return `<span class="iss-b iss-mart" title="The mart marked the order ready but it looks like it is not: ready was pressed much earlier than Hurrier's expected preparation time, or the rider is still waiting at the mart after ready. The captain confirms with Log cause (fake ready, or the rider)">🚨 Fake ready suspect · ${why}</span>${prevRiderNote(o)}`;
+  }
+  const w = Math.max(0, Math.round((now-(o.np||c.np||now))/60000));
+  return `<span class="iss-b iss-nr" title="Rider reached the mart and the order was not ready (or became ready only after he arrived). Counted from his arrival">⏳ Late preparation · ${w}m</span>${prevRiderNote(o)}`;
+}
+
+function followCell(o){
+  if(!TRACK_ON && !o.rd && !(o.ud>0) && !(o.sp&&o.sp.length>1) && !o.lg) return '<span class="td-nocourier">—</span>';
+  const c = casesMap[o.id];
+  const open = c && (o._s==='accepted' || o._s==='near_pickup' || o.rd || o.ud>0);
+  const fl = caseFlags(o);
+  const done = open && c.reason;
+  const spChip = largeChip(o) + splitChip(o);
+  if(!fl.length && !done && !spChip) return '<span class="td-nocourier">—</span>';
+  let h = spChip + fl.map(k=>flagBadge(o,k)).join('');
+  if(done){
+    const r = REASONS_UI[c.reason];
+    h += `<span class="iss-done" title="${esc(c.note||'')}">✔ ${esc(r?r[0]:c.reason)} · ${esc((c.captain||'').split('@')[0])}</span>`;
+  }
+  h += `<button class="iss-log" data-id="${esc(o.id)}" onclick="openLog(this.dataset.id)">${done?'Edit':'Log cause'}</button>`;
+  return `<div class="iss-cell">${h}</div>`;
+}
+
+function updateIssueBtn(){
+  const b = document.getElementById('btn-issues');
+  if(!b) return;
+  if(!TRACK_ON){ b.style.display='none'; return; }
+  b.style.display='inline-flex';
+  const n = all.filter(o=>caseFlags(o).length).length;
+  document.getElementById('issue-n').textContent = '('+n+')';
+}
+
+function toggleIssues(){
+  issuesOnly = !issuesOnly;
+  document.getElementById('btn-issues').classList.toggle('on', issuesOnly);
+  applyFilters();
+}
+
+function openLog(id){
+  const o = all.find(x=>String(x.id)===String(id));
+  const c = casesMap[id];
+  if(!o || !c) return;
+  logState = {id:String(id)};
+  document.getElementById('log-title').textContent = 'Log cause · '+o.id;
+  document.getElementById('log-sub').innerHTML = `${esc(o.v||'')}<br>${esc(o.c||'No courier')} · ${esc(o._s.replace('_',' '))}`;
+  // re-delivery orders get their own short list; normal orders do not see the re-delivery causes
+  const RD_KEYS=['rider_forgot','mart_forgot','item_change','other'];
+  const UD_KEYS=['rider_no_show','rider_vehicle','no_riders','ops_manual'];
+  const keys = o.rd ? RD_KEYS : Object.keys(REASONS_UI).filter(k=>(RD_KEYS.indexOf(k)<0||k==='other') && (o.ud>0 || UD_KEYS.indexOf(k)<0));
+  document.getElementById('log-reasons').innerHTML = keys.map(k=>`
+    <label class="log-opt"><input type="radio" name="log-reason" value="${k}" ${c.reason===k?'checked':''}> ${REASONS_UI[k][0]} <span class="ar">${REASONS_UI[k][1]}</span></label>`).join('');
+  document.getElementById('log-note').value = c.note||'';
+  document.getElementById('log-err').textContent = '';
+  document.getElementById('log-save').disabled = false;
+  document.getElementById('log-modal-bg').classList.remove('hidden');
+}
+function closeLog(){ document.getElementById('log-modal-bg').classList.add('hidden'); logState = {id:null}; }
+
+async function saveLog(){
+  const id = logState.id;
+  if(!id) return;
+  const sel = document.querySelector('input[name="log-reason"]:checked');
+  const err = document.getElementById('log-err');
+  if(!sel){ err.textContent = LOG_ERRORS.bad_request; return; }
+  const btn = document.getElementById('log-save');
+  btn.disabled = true; err.textContent = '';
+  try{
+    const res = await trAPI('log', {orderId:id, reason:sel.value, note:document.getElementById('log-note').value});
+    if(res.ok){
+      casesMap[id] = Object.assign({}, casesMap[id], res.case);
+      closeLog(); applyFilters(); toast('✔ Logged');
+    } else {
+      err.textContent = LOG_ERRORS[res.error] || 'Could not save, try again';
+      btn.disabled = false;
+    }
+  }catch(e){
+    err.textContent = 'Network error, try again';
+    btn.disabled = false;
+  }
+}
+
+// ── APP BOOT (runs only after access is confirmed) ───────
+function bootApp(){
+  initHubUI();
+  try{ if(localStorage.getItem('tmart_summary_hidden')==='1') setSummary(true); }catch(e){}
+  renderStats();
+  renderOStatusBox();
+  loadData();
+}
+
+// ── INIT ─────────────────────────────────────────────────
+startAccessControl();
+</script>
+</body>
+</html>
