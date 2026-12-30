@@ -27,6 +27,7 @@ button,select,input{font-family:var(--sans)}
 .top .sub{font-size:11.5px;color:var(--text2)}
 .gap{flex:1}
 .btn{display:inline-flex;align-items:center;gap:5px;padding:6px 13px;border-radius:7px;font-size:12.5px;font-weight:600;cursor:pointer;border:1.5px solid var(--border2);background:var(--card);color:var(--text2);white-space:nowrap;text-decoration:none}
+.btn.on{background:var(--accent,#ff5a00);color:#fff;border-color:transparent}
 .btn:hover{background:var(--bg);color:var(--text)}
 .btn-primary{background:var(--accent);border-color:var(--accent);color:#fff}
 .btn-primary:hover{background:#e85a1c;color:#fff}
@@ -174,6 +175,7 @@ td.mono{font-family:var(--mono);font-size:12px}
   </div>
 
   <div class="panel"><h2>All flagged orders <span class="hint" id="cases-n"></span></h2>
+    <div style="margin:6px 0"><button class="btn" data-side="" onclick="S.side='';render()">All</button> <button class="btn" data-side="m" onclick="S.side='m';render()">Mart issues</button> <button class="btn" data-side="r" onclick="S.side='r';render()">Rider issues</button></div>
     <div class="scroll" style="max-height:640px"><table id="t-cases"></table></div>
     <button class="btn more hidden" id="more" onclick="S.limit+=200;render()">Show more</button></div>
 </div>
@@ -320,15 +322,33 @@ function curFilters(){ return {vendor:S.vendor, flag:$('f-flag').value, cause:$(
 
 function prevRiderNote(c){ let l=[]; try{ l=JSON.parse(c.undispatch_log||'[]')||[]; }catch(e){} for(let i=l.length-1;i>=0;i--){ if(l[i]&&dropWho(l[i])==='m') return ' <span class="muted" style="font-size:11px">Previous rider re-dispatched it: '+esc(String(l[i].r||l[i].it||'mart').replace(/^Vendor\s*-\s*/i,''))+'</span>'; } return ''; }
 const udOpen=new Set();
-function udBadge(c){
-  const l=dropsOf(c).slice(-6);
-  const id=String(c.id).replace(/[^0-9A-Za-z_-]/g,'');
+function udBadge(c,sub){
+  const all=sub?sub.l:dropsOf(c); const l=all.slice(-6);
+  const id=String(c.id).replace(/[^0-9A-Za-z_-]/g,'')+(sub?sub.col:'');
   const rows=l.map(d=>{ const w=dropWho(d); return `<div style="font-size:11px;line-height:1.35;margin-top:3px;max-width:300px;white-space:normal"><b>${esc(d.n||'?')}</b> held ${d.h!=null?fix1(Number(d.h)):'—'} min<br><span class="muted">${esc(causeOf(d))}${d.it&&d.r?' · '+esc(String(d.it)):''} · <b style="color:${WHO_C[w]}">${WHO_L[w]}</b></span></div>`; }).join('');
-  return `<span class="b b-nr lkb" data-udt="${id}" style="cursor:pointer" title="Click to see who gave the order back and why">🔄 Undispatched ×${c.undispatch_n} <span style="font-size:10px">▾</span></span><div class="udd" data-udd="${id}" ${udOpen.has(id)?'':'hidden'}>${rows||'<div class="muted" style="font-size:11px">No details kept.</div>'}</div>`;
+  return `<span class="b b-nr lkb" data-udt="${id}" style="cursor:pointer" title="Click to see who gave the order back and why">🔄 Undispatched ×${sub?all.length:c.undispatch_n} <span style="font-size:10px">▾</span></span><div class="udd" data-udd="${id}" ${udOpen.has(id)?'':'hidden'}>${rows||'<div class="muted" style="font-size:11px">No details kept.</div>'}</div>`;
 }
 function flagBadges(c){
   const info=(c.large_order?'<span class="b b-ok">📦 Large order</span>':'')+(c.split_n>1?`<span class="b b-ok">👥 Split ×${c.split_n}</span>`:'');
   return info+flagsOf(c).map(f=>f==='rider_late'?'<span class="b b-rider">🛵 Rider late</span>':f==='rider_pickup'?'<span class="b b-nr">⏱ Waiting after ready</span>':f==='mart_suspect'?'<span class="b b-mart">🚨 Fake ready suspect</span>'+prevRiderNote(c):f==='re_delivery'?'<span class="b b-ok">📦 Re-delivery</span>':f==='undispatched'?udBadge(c):'<span class="b b-nr">⏳ Late preparation</span>'+prevRiderNote(c)).join('');
+}
+// column split: m = MART ISSUE, r = RIDER ISSUE, i = ORDER INFO (same logic as the live dashboard)
+const RIDER_REASONS=['rider_issue','rider_forgot','rider_no_show','rider_vehicle'];
+function colsOf(c){
+  const o={m:'',r:'',i:''};
+  if(c.rider_late_at) o.r+='<span class="b b-rider">🛵 Rider late</span>';
+  if(c.rider_pickup_at) o[(c.rider_conf||RIDER_REASONS.includes(c.reason))?'r':'m']+='<span class="b b-nr">⏱ Waiting after ready</span>';
+  if(c.mart_suspect_at) o.m+='<span class="b b-mart">🚨 Fake ready suspect</span>'+prevRiderNote(c);
+  if(c.mart_not_ready_at) o.m+='<span class="b b-nr">⏳ Late preparation</span>'+prevRiderNote(c);
+  if(c.redelivery_at) o[RIDER_REASONS.includes(c.reason)?'r':(c.reason==='item_change'?'i':'m')]+='<span class="b b-ok">📦 Re-delivery</span>';
+  if(c.undispatch_n>0){
+    const l=dropsOf(c);
+    if(!l.length) o.i+=udBadge(c);
+    else{ const g={m:[],r:[],i:[]}; l.forEach(d=>{const w=dropWho(d); g[w==='m'?'m':w==='r'?'r':'i'].push(d);});
+      ['m','r','i'].forEach(k=>{ if(g[k].length) o[k]+=udBadge(c,{l:g[k],col:k}); }); }
+  }
+  o.i=(c.large_order?'<span class="b b-ok">📦 Large order</span>':'')+(c.split_n>1?`<span class="b b-ok">👥 Split ×${c.split_n}</span>`:'')+o.i;
+  return o;
 }
 function causeBadge(c){
   if(!c.reason) return '<span class="b b-no">Not logged</span>';
@@ -445,13 +465,15 @@ function renderUnlogged(cases){
 }
 
 function renderCases(cases){
-  const rows=cases.slice().sort((a,b)=>flagAt(b)-flagAt(a));
+  let rows=cases.slice().sort((a,b)=>flagAt(b)-flagAt(a));
+  if(S.side) rows=rows.filter(c=>colsOf(c)[S.side]);
+  document.querySelectorAll('[data-side]').forEach(b=>b.classList.toggle('on',(b.dataset.side||'')===(S.side||'')));
   $('cases-n').textContent = rows.length+' orders';
   const shown=rows.slice(0,S.limit);
   $('more').classList.toggle('hidden', rows.length<=S.limit);
-  $('t-cases').innerHTML = `<thead><tr><th>FLAGGED AT</th><th>HUB</th><th>MART</th><th>ORDER</th><th>RIDER</th><th>FLAGS</th><th class="num">READY→PICK</th><th class="num">WAIT AT MART</th><th class="num">RIDER ORDERS</th><th class="num" title="How many times the order was taken from a rider (un-dispatched) and given to another one">RE-ASSIGNED</th><th>RESULT</th><th>CAUSE</th><th>NOTE</th><th>CAPTAIN</th><th class="num">RESPONSE</th></tr></thead><tbody>${
+  $('t-cases').innerHTML = `<thead><tr><th>FLAGGED AT</th><th>HUB</th><th>MART</th><th>ORDER</th><th>RIDER</th><th>MART ISSUE</th><th>RIDER ISSUE</th><th>ORDER INFO</th><th class="num">READY→PICK</th><th class="num">WAIT AT MART</th><th class="num">RIDER ORDERS</th><th class="num" title="How many times the order was taken from a rider (un-dispatched) and given to another one">RE-ASSIGNED</th><th>RESULT</th><th>CAUSE</th><th>NOTE</th><th>CAPTAIN</th><th class="num">RESPONSE</th></tr></thead><tbody>${
     shown.map(c=>`<tr><td>${fmtTime(flagAt(c))}</td><td>${esc(HUB_LABEL[c.hub]||c.hub)}</td><td>${esc(c.vendor.replace(/^talabat mart,?\s*/i,''))}</td><td class="mono">${esc(c.id)}</td><td>${esc(c.courier)}</td>
-      <td>${flagBadges(c)}</td><td class="num">${fix1(c.ready_to_pick_min)}</td><td class="num">${fix1(c.np_wait_min)}</td><td class="num">${c.rider_orders||'—'}</td><td class="num">${c.riders>1?`<span class="b b-nr">🔄 ×${c.riders-1}</span>`:'—'}</td>
+      ${(x=>`<td>${x.m||'—'}</td><td>${x.r||'—'}</td><td>${x.i||'—'}</td>`)(colsOf(c))}<td class="num">${fix1(c.ready_to_pick_min)}</td><td class="num">${fix1(c.np_wait_min)}</td><td class="num">${c.rider_orders||'—'}</td><td class="num">${c.riders>1?`<span class="b b-nr">🔄 ×${c.riders-1}</span>`:'—'}</td>
       <td>${c.outcome==='open'?'<span class="b b-rider">Open</span>':c.outcome==='picked'?'<span class="b b-ok">Picked</span>':'<span class="b b-no">Gone</span>'}</td>
       <td>${causeBadge(c)}</td><td style="max-width:240px">${esc(c.note)}</td><td>${esc(c.captain)}</td><td class="num">${respMin(c)==null?'—':fix1(respMin(c))+' min'}</td></tr>`).join('')
   }</tbody>`;
@@ -717,7 +739,7 @@ const COL_HELP={
  'HELD BEFORE LOSING (MIN)':'Total minutes the rider held the orders before losing them.',
  'NOT COUNTED (READY TOO EARLY)':'Orders not counted against the rider because ready was pressed too early.',
  'CAPTAIN':'The logistics captain who logged the cause.','LOGGED':'Cases the captain logged a cause for.','MEDIAN RESPONSE':'Median time from the flag to the captain logging a cause.',
- 'TOP CAUSE':'Most frequently logged cause.','NOW':'Current status of the order.','ORDER':'Order id.','FLAG':'The flag raised on the order.','FLAGS':'Flags raised on the order.',
+ 'TOP CAUSE':'Most frequently logged cause.','NOW':'Current status of the order.','ORDER':'Order id.','FLAG':'The flag raised on the order.','MART ISSUE':'Problems caused by the mart: fake ready, late preparation, waiting after ready (until a rider cause is confirmed), mart-caused undispatches, re-delivery.','RIDER ISSUE':'Problems on the rider side: rider late, rider-caused undispatches, waiting after ready once a rider cause is confirmed.','ORDER INFO':'Information: large order, split, system / order / unclassified undispatches.','FLAGS':'Flags raised on the order.',
  'FLAGGED AT':'When the first flag was raised.','HUB':'Hub.','READY→PICK':'Time from ready to Picked Up.','WAIT AT MART':'Time from rider arrival to Picked Up.',
  'RIDER ORDERS':"Orders the rider was carrying.",'RE-ASSIGNED':'How many times the order was taken from a rider and given to another one.',
  'RESULT':'How the order ended.','CAUSE':'Cause logged by the captain.','NOTE':"Captain's note.",'RESPONSE':'Time from the flag to the captain logging a cause.'
