@@ -672,13 +672,36 @@ function readRules(){
   return [...document.querySelectorAll('#rules-list .rrow')].map(r=>({it:r.querySelector('[data-f=it]').value.trim(),r:r.querySelector('[data-f=r]').value.trim(),w:r.querySelector('[data-f=w]').value})).filter(x=>x.it||x.r);
 }
 
+// ── tap-to-explain: phones have no hover, so tapping anything that has a title shows it in a small bubble ──
+(function(){
+  if(!window.matchMedia || !matchMedia('(hover: none)').matches) return;
+  const tip=document.createElement('div');
+  tip.style.cssText='position:fixed;z-index:2147483000;display:none;max-width:260px;background:#1f2937;color:#fff;font:12px/1.45 system-ui,sans-serif;padding:8px 10px;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.3);white-space:normal;text-align:left';
+  document.body.appendChild(tip);
+  let tm=null;
+  const hide=()=>{ tip.style.display='none'; clearTimeout(tm); };
+  document.addEventListener('click',e=>{
+    if(tip.contains(e.target)){ hide(); return; }
+    const t=e.target.closest&&e.target.closest('[title]');
+    if(!t || t.closest('button,a,input,select,textarea,[data-udt],[data-lost],[data-ns],[data-copy],.ud-wrap,.btn')){ hide(); return; }
+    const txt=t.getAttribute('title'); if(!txt){ hide(); return; }
+    tip.textContent=txt; tip.style.display='block';
+    const r=t.getBoundingClientRect(), w=tip.offsetWidth, h=tip.offsetHeight;
+    let x=Math.min(Math.max(8,r.left+r.width/2-w/2), innerWidth-w-8);
+    let y=r.bottom+6; if(y+h>innerHeight-8) y=Math.max(8,r.top-h-6);
+    tip.style.left=x+'px'; tip.style.top=y+'px';
+    clearTimeout(tm); tm=setTimeout(hide,7000);
+  },true);
+  window.addEventListener('scroll',hide,{passive:true,capture:true});
+})();
+
 // ── Column help: every header AND every cell of the tables shows an explanation on hover (long-press on phones) ──
 const COL_HELP={
  'MART':'The mart (vendor).','PICKED':'Orders picked up in the selected period.',
  'AVG WAIT AT MART':'Average time riders waited at the mart: from arrival (Near Pickup) to Picked Up.',
  'MAX WAIT':'Longest wait at the mart (arrival to Picked Up) in the period.',
  'AVG READY→PICK':'Average time from the mart pressing ready until the rider pressed Picked Up.',
- 'AVG MART PREP':'Average preparation time: from the mart confirming the order until food ready.',
+ 'AVG MART PREP':"Average time from the rider's arrival at the mart until food ready (0 when it was ready before he arrived).",
  'READY TOO EARLY':"Orders where ready was pressed less than half of Hurrier's expected prep time (TES) after the mart confirmed, and at least 1 minute earlier. Excluded from rider stats.",
  'AVG WAIT AFTER READY':'Average wait from ready to Picked Up. Counted on the mart unless a captain confirmed it was the rider.',
  'MART-CAUSED UNDISPATCH':'A rider accepted, then gave the order back because of the mart (Late Order Preparation / Pickup idle / Vendor reason).',
