@@ -226,7 +226,7 @@ const REASONS = {
 };
 
 // ── STATE ───────────────────────────────────────────────
-const S = {token:null, email:'', isSuper:false, hubs:[], hub:'', cfg:{T_ACC:5,T_NP:4,T_NR:5,T_PU:3,T_LR:5,T_LG:8}, range:'7',
+const S = {token:null, email:'', isSuper:false, hubs:[], hub:'', cfg:{T_ACC:5,T_NP:4,T_NR:5,T_PU:3,T_LG:8}, range:'7',
   cases:[], daily:[], riders:[], rSort:{k:'avgPd',d:-1}, trackingNow:0, now:0, vendor:'', limit:200, sort:{k:'mart',d:-1}, capSort:{k:'n',d:-1}};
 
 const esc = v => String(v==null?'':v).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -378,7 +378,7 @@ function render(){
   const k=kpis(cases,daily,f);
 
   $('vchip').innerHTML = S.vendor? `<span class="vchip">${esc(S.vendor)} <button onclick="setVendor('')" title="Clear">✕</button></span>`:'';
-  $('thr').innerHTML = `Flags: food ready and the rider has not arrived by Hurrier's estimated arrival time (rider late; ≥ <b>${S.cfg.T_ACC}m</b> since accept when no estimate) · fake ready suspect: ready pressed less than half of Hurrier's expected prep time after the mart confirmed · rider pickup delay: ready at a normal time and the rider still at the mart ≥ <b>${S.cfg.T_NP}m</b> after it (<b>${S.cfg.T_LR}m</b> after a late ready, <b>${S.cfg.T_LG}m</b> on large / split orders) · no ready time yet and rider at the mart ≥ <b>${S.cfg.T_NR}m</b> from his arrival (late preparation). Times are ±3 min (snapshot based).`;
+  $('thr').innerHTML = `Flags: food ready and the rider has not arrived by Hurrier's estimated arrival time (rider late; ≥ <b>${S.cfg.T_ACC}m</b> since accept when no estimate) · fake ready suspect: ready pressed less than half of Hurrier's expected prep time after the mart confirmed · rider pickup delay: the mart pressed ready (early or late, it does not matter) and the rider is still at the mart ≥ <b>${S.cfg.T_NP}m</b> after it (<b>${S.cfg.T_LG}m</b> on large / split orders) · no ready time yet and rider at the mart ≥ <b>${S.cfg.T_NR}m</b> from his arrival (late preparation). Times are ±3 min (snapshot based).`;
 
   // KPI cards
   const card=(n,l,s,cls,click)=>`<div class="card ${cls||''} ${click?'click':''}" ${click?`onclick="${click}"`:''}><div class="n">${n}</div><div class="l">${l}</div>${s?`<div class="s">${s}</div>`:''}</div>`;
@@ -585,14 +585,13 @@ function exportXlsx(){
 
 // ── SETTINGS (super admin) ───────────────────────────────
 const FLEET_DEF={
-  r:{T_ACC:5,T_NP:4,T_NR:5,T_PU:3,T_LR:5,T_LG:8,T_RG:3,D_FP:200,T_LD:10,T_SL:8,T_SD:20},
-  h:{T_ACC:3,T_NP:3,T_NR:5,T_PU:3,T_LR:5,T_LG:8,T_RG:1,D_FP:200,T_LD:8,T_SL:8,T_SD:15}};
+  r:{T_ACC:5,T_NP:4,T_NR:5,T_PU:3,T_LG:8,T_RG:3,D_FP:200,T_LD:10,T_SL:8,T_SD:20},
+  h:{T_ACC:3,T_NP:3,T_NR:5,T_PU:3,T_LG:8,T_RG:1,D_FP:200,T_LD:8,T_SL:8,T_SD:15}};
 const THR_ROWS=[
   ['T_ACC','Rider late, when Hurrier gave no arrival estimate: minutes since he accepted'],
   ['T_RG','Rider late: grace after Hurrier\'s estimated arrival (minutes)'],
   ['T_NP','Waiting after ready: rider at the mart, food ready, not picked up'],
   ['T_NR','Late preparation: rider at the mart, the mart has not marked ready'],
-  ['T_LR','Waiting after a LATE ready (mart pressed ready after the expected prep time)'],
   ['T_LG','Waiting after ready on a LARGE or SPLIT order'],
   ['T_PU','Rider pickup-delay limit used in the rider statistics ("over limit")'],
   ['D_FP','Fake pickup: Picked Up pressed farther than this from the mart (METERS)'],
