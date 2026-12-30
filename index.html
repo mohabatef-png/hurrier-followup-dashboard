@@ -316,6 +316,42 @@ td{padding:12px 14px;vertical-align:middle;text-align:center;}
 .btn-stack.on{background:#fff4ef;border-color:#fed7aa;color:#c2410c;}
 #btn-cashblock.on{background:var(--red-bg);border-color:var(--red-b);color:var(--red);}
 
+/* ── mart-issue flags + captain log ── */
+.iss-cell{display:flex;flex-wrap:wrap;gap:4px;align-items:center;min-width:170px;max-width:260px;}
+.iss-rd{background:#eef2ff;color:#3730a3;border-color:#c7d2fe;}
+.iss-lg{background:#f5f3ff;color:#5b21b6;border-color:#ddd6fe;}
+.iss-sp{background:#f0f9ff;color:#075985;border-color:#bae6fd;}
+.iss-ud{background:#fff7ed;color:#9a3412;border-color:#fed7aa;}
+.ud-wrap{display:block;}
+.ud-list{display:none;margin-top:3px;}
+.ud-wrap.open .ud-list{display:block;}
+.ud-note{display:block;font-size:10.5px;line-height:1.3;color:#6b7280;margin:1px 0 0 2px;white-space:normal;max-width:240px;}
+.sb-tl{display:block;margin-top:3px;font-size:11px;font-weight:600;color:#6b7280;cursor:pointer;white-space:nowrap;user-select:none;-webkit-tap-highlight-color:transparent;}
+.sb-tl .caret{font-size:9px;opacity:.7;margin-left:2px;}
+.sb-tl-list{display:none;margin-top:4px;padding:6px 8px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;font-size:11px;font-weight:500;color:#374151;line-height:1.55;}
+.sb-tl.open .sb-tl-list{display:block;}
+.sb-tl-list div{display:flex;justify-content:space-between;gap:12px;}
+.sb-tl-list b{font-weight:700;}
+.iss-b{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:700;white-space:nowrap;border:1px solid;}
+.iss-rider{background:#fff8e1;color:#92400e;border-color:#fde68a;}
+.iss-mart{background:var(--red-bg);color:#991b1b;border-color:var(--red-b);}
+.iss-nr{background:#f3e8ff;color:#6b21a8;border-color:#e9d5ff;}
+.iss-done{display:inline-flex;align-items:center;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:700;background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.iss-log{padding:3px 10px;border-radius:6px;border:1.5px solid var(--accent);background:#fff;color:var(--accent);font-size:11.5px;font-weight:700;cursor:pointer;font-family:var(--sans);}
+.iss-log:hover{background:var(--accent);color:#fff;}
+#btn-issues.on{background:var(--red-bg);border-color:var(--red-b);color:var(--red);}
+#log-modal-bg{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;padding:16px;}
+#log-modal-bg.hidden{display:none;}
+.log-modal{background:var(--card);border-radius:14px;max-width:440px;width:100%;max-height:90vh;overflow-y:auto;padding:20px;}
+.log-modal h3{font-size:15px;margin-bottom:4px;}
+.log-sub{font-size:12px;color:var(--text2);margin-bottom:12px;line-height:1.5;}
+.log-opt{display:flex;align-items:center;gap:10px;padding:9px 11px;border:1.5px solid var(--border2);border-radius:9px;margin-bottom:6px;cursor:pointer;font-size:13px;font-weight:600;}
+.log-opt:hover{background:var(--bg);}
+.log-opt input{accent-color:var(--accent);}
+.log-opt .ar{margin-left:auto;font-size:12px;color:var(--text2);font-weight:500;direction:rtl;}
+.log-modal textarea{width:100%;min-height:62px;border:1.5px solid var(--border2);border-radius:9px;padding:8px 10px;font-family:var(--sans);font-size:13px;margin-top:6px;resize:vertical;}
+.log-err{color:var(--red);font-size:12px;min-height:16px;margin-top:6px;}
+.log-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:10px;}
 .empty{padding:60px 20px;text-align:center;}
 .empty-ico{font-size:36px;opacity:.35;margin-bottom:10px;}
 .empty-title{font-size:15px;font-weight:600;color:var(--text2);}
@@ -485,6 +521,7 @@ textarea#clip{position:fixed;left:-9999px;}
     </div>
     <div class="topbar-gap"></div>
     <div class="topbar-right">
+      <a class="btn" id="btn-sup" href="supervisor.html" style="display:none;text-decoration:none;" title="Mart issues report (supervisors)">📊 <span class="lbl">Supervisor</span></a>
       <button class="btn-mgr-open" id="btn-mgr-open" title="Manage Access" onclick="openMgrModal()">🔧</button>
       <div class="live-pill">
         <span class="live-dot"></span>
@@ -609,6 +646,7 @@ textarea#clip{position:fixed;left:-9999px;}
   <button class="btn-stack" id="btn-summary" onclick="toggleSummary()" title="Show / hide the cards above the table">▲ Hide summary</button>
   <button class="btn-stack" id="btn-stack" onclick="toggleStacked()">📦 Stacked riders</button>
   <button class="btn-stack" id="btn-cashblock" onclick="toggleCashBlock()">🚫 Cash Block riders</button>
+  <button class="btn-stack" id="btn-issues" onclick="toggleIssues()" style="display:none" title="Orders with an open mart / rider flag">🚨 Issues <span id="issue-n"></span></button>
   <button class="btn" id="btn-cashblock-csv" onclick="exportCashBlockXLSX()" title="Export cash block riders as Excel file">↓ Excel</button>
   <button class="btn btn-primary" id="btn-copy-selected" onclick="copySelected()" style="display:none;">📋 Copy selected (<span id="sel-count">0</span>)</button>
   <button class="btn" id="btn-clear-selected" onclick="clearSelection()" style="display:none;">✕ Clear selection</button>
@@ -634,6 +672,7 @@ textarea#clip{position:fixed;left:-9999px;}
         <th onclick="sc('s')"     id="th-s">     STATUS    <span class="ico">↕</span></th>
         <th onclick="sc('z')"     id="th-z">     ZONE      <span class="ico">↕</span></th>
         <th onclick="sc('cash')"  id="th-cash">  PAYMENT   <span class="ico">↕</span></th>
+        <th style="min-width:190px;">MART ISSUE</th>
         <th style="width:100px;text-align:center;">COPY DATA</th>
       </tr>
     </thead>
@@ -655,6 +694,14 @@ textarea#clip{position:fixed;left:-9999px;}
   <button class="copy-lnk" onclick="copyLink()">Copy Link</button>
 </div>
 
+<div id="log-modal-bg" class="hidden"><div class="log-modal">
+  <h3 id="log-title">Log cause</h3>
+  <div class="log-sub" id="log-sub"></div>
+  <div id="log-reasons"></div>
+  <textarea id="log-note" maxlength="300" placeholder="Note (optional) — ملاحظة"></textarea>
+  <div class="log-err" id="log-err"></div>
+  <div class="log-actions"><button class="btn" onclick="closeLog()">Cancel</button><button class="btn btn-primary" id="log-save" onclick="saveLog()">Save</button></div>
+</div></div>
 <div id="toast"></div>
 <textarea id="clip"></textarea>
 
@@ -667,6 +714,8 @@ const GH_REPO  = 'mohabatef-png/hurrier-followup-dashboard';
 const ACCESS_API_URL = 'https://script.google.com/macros/s/AKfycbzS5zvXlt4u2k6-V3_pFmhrFoskyqIR8RRnfJl7doq02-Vt7gRBPOgdPGo6jJU8ax_VKA/exec';
 // 2) OAuth Client ID from Google Cloud Console (Credentials > Create Credentials > OAuth client ID > Web application),
 //    with this page's URL added under "Authorized JavaScript origins".
+// Web-app URL of the tracking Apps Script (Tracking.gs → Deploy → Web app). Leave the placeholder to disable the feature.
+const TRACK_API_URL = 'https://script.google.com/macros/s/AKfycbz4WN8Gb0zxzdHasHYQ5HyXThOlkMrIF8OD0o99CfTALsfgol9jYNyQ6hz2XP100qW-fQ/exec';
 const GOOGLE_CLIENT_ID = '644434669839-4fqckgn85r098756ssu4lpk2r2cdrrkg.apps.googleusercontent.com';
 
 // Each hub's bookmarklet pushes to its own data-<slug>.json file in the repo,
@@ -742,6 +791,7 @@ const TABS = [
 const tabMatch=(o,k)=>k==='food_ready'?(!!o.fr&&o._s!=='left_pickup'&&o._s!=='picked_up'&&o._s!=='near_dropoff'):o._s===k;
 
 // ── STATE ───────────────────────────────────────────────
+let issuesOnly=false;
 let all=[], fil=[], tab='all', sKey='dm', sDir=1, cdT=null, cds=180, stackedOnly=false, cashBlockOnly=false, delayedOnly=false, colSort=false;
 const CASH_BLOCK_LIMIT=3000;
 
@@ -1018,6 +1068,7 @@ async function loadData(){
     selectedIds.forEach(id=>{ if(!liveIds.has(id)) selectedIds.delete(id); });
     populate();
     applyFilters();
+    loadCases();
     const ts=all[0]?.ts?new Date(all[0].ts):new Date();
     const metaTxt=`${all.length} orders · updated ${ts.toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'short'})} · ${ts.toLocaleTimeString('en-EG',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}${dataSource==='cached'?' (cached feed)':''} · Refresh in: `;
     document.getElementById('brand-meta').textContent=metaTxt;
@@ -1144,6 +1195,7 @@ function applyFilters(){
     if(tpl && o.tpl!==tpl) return false;
     if(stackedOnly && (o.stackCount||0)<2) return false;
     if(cashBlockOnly && !(o.bal!==null && o.bal!==undefined && o.bal>CASH_BLOCK_LIMIT)) return false;
+    if(issuesOnly && !caseFlags(o).length) return false;
     return true;
   });
 
@@ -1196,6 +1248,7 @@ function renderStats(){
     if(tpl && o.tpl!==tpl) return false;
     if(stackedOnly && (o.stackCount||0)<2) return false;
     if(cashBlockOnly && !(o.bal!==null && o.bal!==undefined && o.bal>CASH_BLOCK_LIMIT)) return false;
+    if(issuesOnly && !caseFlags(o).length) return false;
     return true;
   }
 
@@ -1465,7 +1518,7 @@ function sc(k){
 
 // ── TABLE ────────────────────────────────────────────────
 function frFmt(o){
-  if(!o.fr) return '<span class="td-nocourier">—</span>';
+  if(!o.fr) return '<span class="td-nocourier">—</span>'+atMartChip(o);
   const t=new Date(o.fr);
   const hm=t.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
   const ago=Math.max(0,Math.round(((o.ts||Date.now())-o.fr)/60000));
@@ -1475,7 +1528,7 @@ function frFmt(o){
   else if(ago>=2){bg='#fef3c7';fg='#b45309';bd='#fcd34d';}
   return `<div style="display:inline-flex;align-items:center;gap:8px;white-space:nowrap;">
     <span style="font-family:var(--mono);font-size:13px;font-weight:700;color:var(--text);">${hm}</span>
-    <span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:${bg};color:${fg};border:1px solid ${bd};">${ago}m ago</span>
+    <span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:${bg};color:${fg};border:1px solid ${bd};">${ago}m ago</span>${atMartChip(o)}
   </div>`;
 }
 function renderTable(){
@@ -1493,7 +1546,7 @@ function renderTable(){
       <td style="text-align:center;"><input type="checkbox" class="row-chk" data-id="${o.id}" ${selectedIds.has(o.id)?'checked':''} onclick="toggleRowSelect('${o.id}',this)"></td>
       <td><span class="td-order">${o.id}</span></td>
       <td><span class="td-vendor">${o.v||'—'}</span></td>
-      <td>${dlFmt(o.dm)}</td>
+      <td>${o.rd?'<span class="td-dl none" title="Re-delivery: the delay is counted from the original order, not this rider">📦 re-delivery</span>':dlFmt(o.dm)}</td>
       <td>${o.c
         ?`<span class="td-courier" style="${o.vcat==='hybrid'?'color:#ff6b2b;font-weight:600;':''}">${o.c}</span>${stackBadge(o)}${riderBadge(o)}`
         :`<span class="td-nocourier">No courier</span>`}</td>
@@ -1503,12 +1556,13 @@ function renderTable(){
       <td>${balFmt(o)}</td>
       <td>${vehBadge(o)}</td>
       <td>${frFmt(o)}</td>
-      <td>${sbadge(o.s)}</td>
+      <td>${sbadge(o.s)}${statusTime(o)}</td>
       <td style="font-size:13px;color:var(--text2);white-space:nowrap">${o.z||'—'}</td>
       <td>${o.cash
         ? '<span class="pay-cash">💵 Cash</span>'
         : '<span class="pay-visa">💳 Visa</span>'
       }</td>
+      <td>${followCell(o)}</td>
       <td>
         <button onclick="copyRow(this)" data-id="${o.id}" data-cash="${o.cash}" style="padding:4px 10px;border-radius:6px;border:1.5px solid var(--border2);background:var(--card);cursor:pointer;font-size:12px;font-weight:600;color:var(--text2);font-family:var(--sans);transition:all .13s;" onmouseover="this.style.background='var(--bg)'" onmouseout="this.style.background='var(--card)'">Copy</button>
       </td>
@@ -1694,6 +1748,8 @@ function resetFilters(){
   document.getElementById('btn-stack')?.classList.remove('on');
   cashBlockOnly=false;
   document.getElementById('btn-cashblock')?.classList.remove('on');
+  issuesOnly=false;
+  document.getElementById('btn-issues')?.classList.remove('on');
   applyFilters();
 }
 
@@ -1710,7 +1766,8 @@ function isFiltered(){
     || tab!=='all'
     || stackedOnly
     || delayedOnly
-    || cashBlockOnly;
+    || cashBlockOnly
+    || issuesOnly;
 }
 
 // ── SEARCHABLE SELECT ────────────────────────────────────────
@@ -1822,6 +1879,8 @@ function checkAccess(){
     document.getElementById('access-gate').classList.add('hidden');
     if(accessState.isManager || accessState.isSuperAdmin){
       document.getElementById('btn-mgr-open').classList.add('show');
+      const bs=document.getElementById('btn-sup');
+      if(bs && TRACK_ON){ bs.href='supervisor.html?hub='+encodeURIComponent(currentHub); bs.style.display='inline-flex'; }
     }
     bootApp();
   }).catch(()=>{
@@ -1982,6 +2041,269 @@ function mgrRemoveSuper(btn){
   acAPI('removeSuperAdmin', {targetEmail: btn.dataset.email}).then(res=>{
     if(res.ok) renderSuperAdmins(res.superAdmins); else mgrFail(res);
   });
+}
+
+
+// ── MART ISSUES: flags + captain log (backed by Tracking.gs) ─────────────
+const TRACK_ON = !/^PASTE_/.test(TRACK_API_URL);
+const REASONS_UI = {
+  fake_ready:     ['Fake ready',            'جاهز وهمي'],
+  missing_item:   ['Missing item',          'صنف ناقص'],
+  mart_slow:      ['Mart slow to prepare',  'المارت بطيء في التجهيز'],
+  waiting_rider2: ['Waiting for 2nd rider', 'مستني طيار تاني'],
+  rider_issue:    ['Rider issue',           'مشكلة من الطيار'],
+  rider_forgot:   ['Rider forgot to pick an item', 'الطيار نسي يستلم صنف'],
+  mart_forgot:    ['Mart forgot to add an item',   'المارت نسي يحط صنف'],
+  item_change:    ['Item change',                  'تغيير في الأصناف'],
+  rider_no_show:  ['Rider accepted but did not go to the mart', 'الطيار قبل ومراحش'],
+  rider_vehicle:  ['Rider vehicle / equipment problem',        'عطل أو مشكلة في الأداة'],
+  no_riders:      ['No rider accepting the offers',            'مفيش طيارين بيقبلوا'],
+  ops_manual:     ['Manual undispatch (operations decision)',  'قرار تشغيلي'],
+  other:          ['Other',                 'أخرى']
+};
+const LOG_ERRORS = {
+  auth:'Session expired — reload the page and sign in again',
+  forbidden:'You do not have access to log on this hub',
+  not_found:'This case is already closed — refresh the page',
+  busy:'Server busy, try again in a moment',
+  bad_request:'Pick a cause first'
+};
+let casesMap = {}, trackErr = '', logState = {id:null}, trackRules = null;
+function normRule(x){ return String(x||'').toLowerCase().replace(/^issue::/,'').replace(/\s+/g,' ').replace(/\.$/,'').trim().slice(0,55); }
+// who is responsible for an undispatch: rules kept by the super admin (break name + reason as in Hurrier); falls back to what the bookmarklet decided
+function dropWho(d){
+  if(!Array.isArray(trackRules)) return d.w||'u';
+  const ni=normRule(d.it), nr=normRule(d.r); let best=null,bs=-1;
+  trackRules.forEach(x=>{ const xi=normRule(x.it), xr=normRule(x.r); if(!xi&&!xr) return; if(xi&&xi!==ni) return; if(xr&&xr!==nr) return; const sc=(xr?2:0)+(xi?1:0); if(sc>bs){ bs=sc; best=x.w; } });
+  if(best) return best;
+  if(!ni&&!nr&&/event_bus_consumer/i.test(String(d.pb||''))) return 's';
+  return 'u';
+}
+
+function trAPI(action, extra){
+  return fetch(TRACK_API_URL, {
+    method:'POST',
+    headers:{'Content-Type':'text/plain;charset=utf-8'},
+    body: JSON.stringify(Object.assign({action, idToken: accessState.idToken, hub: currentHub}, extra||{}))
+  }).then(r=>r.json());
+}
+
+async function loadCases(){
+  if(!TRACK_ON) return;
+  try{
+    const res = await trAPI('live');
+    if(res.ok){
+      casesMap = {}; if(res.cfg&&Array.isArray(res.cfg.rules)) trackRules = res.cfg.rules;
+      (res.cases||[]).forEach(c=>{ casesMap[c.id]=c; });
+      trackErr = '';
+    } else {
+      if(res.error==='auth' && trackErr!=='auth') toast('Mart-issue tracking: session expired — reload the page to sign in again');
+      trackErr = res.error || 'error';
+    }
+  }catch(e){ trackErr = 'net'; }
+  applyFilters();
+  updateIssueBtn();
+}
+
+// flags that are active for this order right now
+function caseFlags(o){
+  if(o.rd) return ['re_delivery'];          // missing-item re-delivery: never a rider/mart wait flag
+  const f = [];
+  if(o.ud>0) f.push('undispatched');        // a rider accepted it and it went back to the queue (from the order timeline)
+  const c = casesMap[o.id];
+  if(!c) return f;
+  if(o._s==='accepted'){
+    if(c.rl) f.push('rider_late');
+    if(c.ms && earlyReady(o)) f.push('mart_suspect');   // ready pressed far too early, the rider can still be on his way
+  }
+  if(o._s==='near_pickup'){
+    // food ready -> only "Fake ready suspect"; no ready yet -> only "Late preparation"
+    if(o.fr){ const md = martDropOf(o); if(c.ms && (earlyReady(o) || md)) f.push('mart_suspect'); if(c.rp && !md) f.push('rider_pickup'); }
+    else if(c.nr) f.push('mart_not_ready');
+  }
+  return f;
+}
+
+// ready pressed AFTER Hurrier's expected prep time = late preparation (the ready is genuine, never "fake ready")
+function lateReady(o){
+  return !!(o.fr && o.cf && o.pd && (o.fr-o.cf)/1000 > o.pd);
+}
+
+// fake-ready sign: the mart pressed ready much earlier than Hurrier's expected preparation time (same rule as Tracking.gs)
+function earlyReady(o){
+  if(!o.fr || !o.cf || !o.pd) return null;
+  const act=(o.fr-o.cf)/1000;
+  return (act < 0.5*o.pd && (o.pd-act) >= 60) ? {act:Math.max(0,act)/60, exp:o.pd/60} : null;
+}
+
+// ── status times (bookmarklet fields ac/np/pu/lp/nd) ──
+const TL_STEPS=[['accepted','ac','Accepted'],['near_pickup','np','Near Pickup'],['picked_up','pu','Picked Up'],['left_pickup','lp','Left Pickup'],['near_dropoff','nd','Near Dropoff']];
+const tlOpen=new Set();
+function tlFmt(ms,sec){ return new Date(ms).toLocaleTimeString([], sec?{hour:'numeric',minute:'2-digit',second:'2-digit'}:{hour:'numeric',minute:'2-digit'}); }
+function statusTime(o){
+  const cur=TL_STEPS.filter(x=>x[0]===o._s)[0];
+  if(!cur) return '';
+  let t=o[cur[1]]; if(cur[0]==='near_pickup' && !t){ const c=casesMap[o.id]; t=c&&c.np; }
+  if(!t) return '';
+  const m=Math.max(0,Math.round(((o.ts||Date.now())-t)/60000));
+  const rows=TL_STEPS.map(x=>{ let v=o[x[1]]; if(x[0]==='near_pickup'&&!v){const c=casesMap[o.id];v=c&&c.np;} return v?`<div><span>${x[2]}</span><b>${tlFmt(v,true)}</b></div>`:''; }).join('');
+  const id=String(o.id).replace(/[^0-9A-Za-z_-]/g,'');
+  return `<span class="sb-tl${tlOpen.has(id)?' open':''}" data-tl="${id}" title="Tap for all status times">${tlFmt(t)} · ${m}m<span class="caret">▾</span><span class="sb-tl-list">${rows}</span></span>`;
+}
+document.addEventListener('click',function(e){
+  const t=e.target.closest&&e.target.closest('.sb-tl'); if(!t) return;
+  const id=t.getAttribute('data-tl'); const on=t.classList.toggle('open');
+  if(on) tlOpen.add(id); else tlOpen.delete(id);
+});
+
+// "at mart Xm": how long the rider has been at the mart (exact arrival time `np` from bookmarklet v2, else the tracker's estimate)
+function atMartChip(o){
+  if(o._s!=='near_pickup') return '';
+  const c = casesMap[o.id];
+  const np = o.np || (c && c.np) || 0;
+  if(!np) return '';
+  const m = Math.max(0, Math.round(((o.ts||Date.now())-np)/60000));
+  let bg='#ecfdf5',fg='#047857',bd='#a7f3d0';
+  if(m>=5){bg='#fee2e2';fg='#b91c1c';bd='#fca5a5';} else if(m>=2){bg='#fef3c7';fg='#b45309';bd='#fcd34d';}
+  return ` <span title="Time since the rider reached the mart (Near Pickup)" style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:${bg};color:${fg};border:1px solid ${bd};white-space:nowrap;">🛵 at mart ${m}m</span>`;
+}
+
+const udOpen = new Set();
+// Hurrier tag "large_order": information only. Packing / handing it over takes longer, so the rider waiting limit after ready is longer
+function largeChip(o){
+  if(!o.lg) return '';
+  return `<span class="iss-b iss-lg" title="Large order (Hurrier tag). More time at the mart is normal: the fake-ready waiting limit is longer for these orders">📦 Large order</span>`;
+}
+// large order split between several riders (one delivery per rider): information only, tap to see every rider
+function splitChip(o){
+  const l = o.sp;
+  if(!l || l.length<2) return '';
+  const uid = 'sp'+String(o.id).replace(/[^0-9A-Za-z_-]/g,'');
+  const lines = l.map(x=>`<span class="ud-note"><b>${esc(x.n||'?')}</b>${x.n && x.n===o.c ? ' ◀ this row':''} · ${esc(String(x.s||'').replace(/_/g,' '))}${x.np?' · at mart '+tlFmt(x.np,true):''}${x.pu?' · picked up '+tlFmt(x.pu,true):''}</span>`).join('');
+  return `<span class="ud-wrap${udOpen.has(uid)?' open':''}" data-ud="${uid}"><span class="iss-b iss-sp" style="cursor:pointer" title="Tap for details. A large order split between several riders: each rider has his own row. This is normal, not a re-assignment">👥 Split · ${l.length} riders <span class="caret">▾</span></span><span class="ud-list">${lines}</span></span>`;
+}
+document.addEventListener('click',function(e){
+  const b = e.target.closest && e.target.closest('.iss-ud, .iss-sp'); if(!b) return;
+  const w = b.closest('.ud-wrap'); if(!w) return;
+  const id = w.getAttribute('data-ud'); const on = w.classList.toggle('open');
+  if(on) udOpen.add(id); else udOpen.delete(id);
+});
+
+// a PREVIOUS rider gave this order back because of the mart (classified by the bookmarklet, w === 'm')
+function martDropOf(o){ const l=o.ul||[]; for(let i=l.length-1;i>=0;i--){ if(l[i]&&dropWho(l[i])==='m') return l[i]; } return null; }
+function prevRiderNote(o){ const d=martDropOf(o); if(!d) return ''; const why=String(d.r||d.it||'mart').replace(/^Vendor\s*-\s*/i,''); return `<span style="display:block;white-space:normal;max-width:240px;font-size:11px;line-height:1.3;margin:2px 0 0 2px;color:#9a3412">↩ Previous rider re-dispatched it: <b>${esc(why)}</b></span>`; }
+function flagBadge(o, k){
+  const c = casesMap[o.id] || {};
+  const now = o.ts || Date.now();
+  if(k==='undispatched'){
+    const l = o.ul || [];
+    const held = Math.round(l.reduce((a,x)=>a+(Number(x.h)||0),0));
+    const man = l.filter(x=>x.m).length;
+    const kind = !l.length ? '' : (man===l.length ? ' · manual' : (man ? ' · manual+auto' : ' · auto'));
+    const lines = l.slice(-3).map(x=>`<span class="ud-note">${esc(x.n||'?')} · held ${x.h}m · ${x.it?esc(x.it):(x.m?'manual':'auto')}${x.r?' · '+esc(x.r):''} · <b>${({m:'mart',s:'system',o:'order',u:'unclassified',r:'rider'})[dropWho(x)]||'rider'}</b></span>`).join('');
+    const uid = String(o.id).replace(/[^0-9A-Za-z_-]/g,'');
+    return `<span class="ud-wrap${udOpen.has(uid)?' open':''}" data-ud="${uid}"><span class="iss-b iss-ud" style="cursor:pointer" title="Tap for details. A rider accepted this order and it was then returned to the queue (undispatch). Counts only accepted orders, not offers that were ignored">🔄 Undispatched ×${o.ud}${l.length?' · held '+held+'m':''}${kind} <span class="caret">▾</span></span><span class="ud-list">${lines}</span></span>`;
+  }
+  if(k==='re_delivery'){
+    const t = o.rdt ? ' · from '+tlFmt(o.rdt) : '';
+    return `<span class="iss-b iss-rd" title="A new delivery was opened after the first one was completed (missing / changed item). Delay and times are NOT the rider's fault. The captain decides the exact cause with Log cause">📦 Re-delivery${t}</span>`;
+  }
+  if(k==='rider_late'){
+    if(o.eta){
+      const late = Math.max(0, Math.round((now-o.eta)/60000));
+      return `<span class="iss-b iss-rider" title="Food is ready and the rider has not reached the mart after Hurrier's estimated arrival time">🛵 Rider late · ETA ${tlFmt(o.eta)} · +${late}m</span>`;
+    }
+    const base = o.ac || o.fr || 0;
+    const age = base ? Math.max(0, Math.round((now-base)/60000)) : 0;
+    return `<span class="iss-b iss-rider" title="Food is ready but the rider has not reached the mart. Counted from the moment he accepted">🛵 Rider late · accepted ${age}m</span>`;
+  }
+  if(k==='rider_pickup'){
+    const w = Math.max(0, Math.round((now-Math.max(o.fr||0, o.np||c.np||0))/60000));
+    return `<span class="iss-b iss-rider" title="The mart marked the order ready at a normal time and the rider is still at the mart without pressing Picked Up. Counted from the ready time. Neutral until the captain logs the cause: it is counted on the rider only if the captain confirms a rider-side cause">⏱ Waiting after ready · ${w}m</span>`;
+  }
+  if(k==='mart_suspect'){
+    const er = earlyReady(o);
+    const w = Math.max(0, Math.round((now-Math.max(o.fr||0, o.np||c.np||0))/60000));
+    const why = er ? `ready after ${Math.round(er.act*10)/10}m (expected ${Math.round(er.exp*10)/10}m)` : `ready ${w}m ago`;
+    return `<span class="iss-b iss-mart" title="The mart marked the order ready but it looks like it is not: ready was pressed much earlier than Hurrier's expected preparation time, or the rider is still waiting at the mart after ready. The captain confirms with Log cause (fake ready, or the rider)">🚨 Fake ready suspect · ${why}</span>${prevRiderNote(o)}`;
+  }
+  const w = Math.max(0, Math.round((now-(o.np||c.np||now))/60000));
+  return `<span class="iss-b iss-nr" title="Rider reached the mart and the order was not ready (or became ready only after he arrived). Counted from his arrival">⏳ Late preparation · ${w}m</span>${prevRiderNote(o)}`;
+}
+
+function followCell(o){
+  if(!TRACK_ON && !o.rd && !(o.ud>0) && !(o.sp&&o.sp.length>1) && !o.lg) return '<span class="td-nocourier">—</span>';
+  const c = casesMap[o.id];
+  const open = c && (o._s==='accepted' || o._s==='near_pickup' || o.rd || o.ud>0);
+  const fl = caseFlags(o);
+  const done = open && c.reason;
+  const spChip = largeChip(o) + splitChip(o);
+  if(!fl.length && !done && !spChip) return '<span class="td-nocourier">—</span>';
+  let h = spChip + fl.map(k=>flagBadge(o,k)).join('');
+  if(done){
+    const r = REASONS_UI[c.reason];
+    h += `<span class="iss-done" title="${esc(c.note||'')}">✔ ${esc(r?r[0]:c.reason)} · ${esc((c.captain||'').split('@')[0])}</span>`;
+  }
+  h += `<button class="iss-log" data-id="${esc(o.id)}" onclick="openLog(this.dataset.id)">${done?'Edit':'Log cause'}</button>`;
+  return `<div class="iss-cell">${h}</div>`;
+}
+
+function updateIssueBtn(){
+  const b = document.getElementById('btn-issues');
+  if(!b) return;
+  if(!TRACK_ON){ b.style.display='none'; return; }
+  b.style.display='inline-flex';
+  const n = all.filter(o=>caseFlags(o).length).length;
+  document.getElementById('issue-n').textContent = '('+n+')';
+}
+
+function toggleIssues(){
+  issuesOnly = !issuesOnly;
+  document.getElementById('btn-issues').classList.toggle('on', issuesOnly);
+  applyFilters();
+}
+
+function openLog(id){
+  const o = all.find(x=>String(x.id)===String(id));
+  const c = casesMap[id];
+  if(!o || !c) return;
+  logState = {id:String(id)};
+  document.getElementById('log-title').textContent = 'Log cause · '+o.id;
+  document.getElementById('log-sub').innerHTML = `${esc(o.v||'')}<br>${esc(o.c||'No courier')} · ${esc(o._s.replace('_',' '))}`;
+  // re-delivery orders get their own short list; normal orders do not see the re-delivery causes
+  const RD_KEYS=['rider_forgot','mart_forgot','item_change','other'];
+  const UD_KEYS=['rider_no_show','rider_vehicle','no_riders','ops_manual'];
+  const keys = o.rd ? RD_KEYS : Object.keys(REASONS_UI).filter(k=>(RD_KEYS.indexOf(k)<0||k==='other') && (o.ud>0 || UD_KEYS.indexOf(k)<0));
+  document.getElementById('log-reasons').innerHTML = keys.map(k=>`
+    <label class="log-opt"><input type="radio" name="log-reason" value="${k}" ${c.reason===k?'checked':''}> ${REASONS_UI[k][0]} <span class="ar">${REASONS_UI[k][1]}</span></label>`).join('');
+  document.getElementById('log-note').value = c.note||'';
+  document.getElementById('log-err').textContent = '';
+  document.getElementById('log-save').disabled = false;
+  document.getElementById('log-modal-bg').classList.remove('hidden');
+}
+function closeLog(){ document.getElementById('log-modal-bg').classList.add('hidden'); logState = {id:null}; }
+
+async function saveLog(){
+  const id = logState.id;
+  if(!id) return;
+  const sel = document.querySelector('input[name="log-reason"]:checked');
+  const err = document.getElementById('log-err');
+  if(!sel){ err.textContent = LOG_ERRORS.bad_request; return; }
+  const btn = document.getElementById('log-save');
+  btn.disabled = true; err.textContent = '';
+  try{
+    const res = await trAPI('log', {orderId:id, reason:sel.value, note:document.getElementById('log-note').value});
+    if(res.ok){
+      casesMap[id] = Object.assign({}, casesMap[id], res.case);
+      closeLog(); applyFilters(); toast('✔ Logged');
+    } else {
+      err.textContent = LOG_ERRORS[res.error] || 'Could not save, try again';
+      btn.disabled = false;
+    }
+  }catch(e){
+    err.textContent = 'Network error, try again';
+    btn.disabled = false;
+  }
 }
 
 // ── APP BOOT (runs only after access is confirmed) ───────
