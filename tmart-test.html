@@ -2085,8 +2085,8 @@ const LOG_ERRORS = {
 };
 let casesMap = {}, trackErr = '', logState = {id:null}, trackRules = null, trackCfg = null;
 const FLEET_DEF = {
-  r:{T_ACC:5,T_NP:4,T_NR:5,T_PU:3,T_LR:5,T_LG:8,T_RG:3,D_FP:200,T_LD:10,T_SL:8,T_SD:20},
-  h:{T_ACC:3,T_NP:3,T_NR:5,T_PU:3,T_LR:5,T_LG:8,T_RG:1,D_FP:200,T_LD:8,T_SL:8,T_SD:15}
+  r:{T_ACC:5,T_NP:4,T_NR:5,T_PU:3,T_LG:8,T_RG:3,D_FP:200,T_LD:10,T_SL:8,T_SD:20},
+  h:{T_ACC:3,T_NP:3,T_NR:5,T_PU:3,T_LG:8,T_RG:1,D_FP:200,T_LD:8,T_SL:8,T_SD:15}
 };
 function thrOf(o){ const f=fleetOf(o); const c=trackCfg&&(f==='h'?trackCfg.H:trackCfg.R); return c||FLEET_DEF[f]; }
 const MART_REASONS = ['fake_ready','missing_item','mart_slow','waiting_rider2','mart_forgot','item_change'];
