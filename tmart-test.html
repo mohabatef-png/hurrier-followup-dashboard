@@ -317,7 +317,11 @@ td{padding:12px 14px;vertical-align:middle;text-align:center;}
 #btn-cashblock.on{background:var(--red-bg);border-color:var(--red-b);color:var(--red);}
 
 /* ── mart-issue flags + captain log ── */
-.iss-cell{display:flex;flex-wrap:wrap;gap:4px;align-items:center;min-width:170px;max-width:260px;}
+.fleet-seg{display:inline-flex;gap:4px;margin-right:6px}
+.fl-chip{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:10.5px;font-weight:700;vertical-align:middle}
+.fl-h{background:#fff4ef;color:#c2410c;border:1px solid #fed7aa}
+.fl-r{background:#f1f2f6;color:#5a5f72;border:1px solid #dfe1ea}
+.iss-cell{display:flex;flex-wrap:wrap;gap:4px;align-items:center;min-width:120px;max-width:260px;}
 .iss-rd{background:#eef2ff;color:#3730a3;border-color:#c7d2fe;}
 .iss-lg{background:#f5f3ff;color:#5b21b6;border-color:#ddd6fe;}
 .iss-sp{background:#f0f9ff;color:#075985;border-color:#bae6fd;}
@@ -646,6 +650,7 @@ textarea#clip{position:fixed;left:-9999px;}
   <button class="btn-stack" id="btn-summary" onclick="toggleSummary()" title="Show / hide the cards above the table">▲ Hide summary</button>
   <button class="btn-stack" id="btn-stack" onclick="toggleStacked()">📦 Stacked riders</button>
   <button class="btn-stack" id="btn-cashblock" onclick="toggleCashBlock()">🚫 Cash Block riders</button>
+  <span class="fleet-seg" id="fleet-seg"><button class="btn-stack on" data-fl="" onclick="setFleet('')">All fleets</button><button class="btn-stack" data-fl="h" onclick="setFleet('h')">Hybrid</button><button class="btn-stack" data-fl="r" onclick="setFleet('r')">Regular</button></span>
   <button class="btn-stack" id="btn-issues" onclick="toggleIssues()" style="display:none" title="Orders with an open mart / rider flag">🚨 Issues <span id="issue-n"></span></button>
   <button class="btn" id="btn-cashblock-csv" onclick="exportCashBlockXLSX()" title="Export cash block riders as Excel file">↓ Excel</button>
   <button class="btn btn-primary" id="btn-copy-selected" onclick="copySelected()" style="display:none;">📋 Copy selected (<span id="sel-count">0</span>)</button>
@@ -672,7 +677,9 @@ textarea#clip{position:fixed;left:-9999px;}
         <th onclick="sc('s')"     id="th-s">     STATUS    <span class="ico">↕</span></th>
         <th onclick="sc('z')"     id="th-z">     ZONE      <span class="ico">↕</span></th>
         <th onclick="sc('cash')"  id="th-cash">  PAYMENT   <span class="ico">↕</span></th>
-        <th style="min-width:190px;">MART ISSUE</th>
+        <th style="min-width:170px;">MART ISSUE</th>
+        <th style="min-width:150px;">RIDER ISSUE</th>
+        <th style="min-width:120px;">ORDER INFO</th>
         <th style="width:100px;text-align:center;">COPY DATA</th>
       </tr>
     </thead>
@@ -791,7 +798,11 @@ const TABS = [
 const tabMatch=(o,k)=>k==='food_ready'?(!!o.fr&&o._s!=='left_pickup'&&o._s!=='picked_up'&&o._s!=='near_dropoff'):o._s===k;
 
 // ── STATE ───────────────────────────────────────────────
-let issuesOnly=false;
+let issuesOnly=false, fleetF='';
+// fleet: anything with 'hybrid' or 'dedicated' in the vehicle name is Hybrid (T-Mart dedicated riders who wait at the mart), the rest is Regular
+function fleetOf(o){ return /hybrid|dedicated/i.test(String(o.vehicle||'')) ? 'h' : 'r'; }
+function fleetChip(o){ if(!o.c) return ''; const h=fleetOf(o)==='h'; return `<span class="fl-chip ${h?'fl-h':'fl-r'}" title="${h?'Hybrid fleet: T-Mart dedicated rider, waits at the mart':'Regular rider'}">${h?'Hybrid':'Regular'}</span>`; }
+function setFleet(f){ fleetF=f; document.querySelectorAll('#fleet-seg button').forEach(b=>b.classList.toggle('on',b.dataset.fl===f)); applyFilters(); }
 let all=[], fil=[], tab='all', sKey='dm', sDir=1, cdT=null, cds=180, stackedOnly=false, cashBlockOnly=false, delayedOnly=false, colSort=false;
 const CASH_BLOCK_LIMIT=3000;
 
@@ -1196,6 +1207,7 @@ function applyFilters(){
     if(stackedOnly && (o.stackCount||0)<2) return false;
     if(cashBlockOnly && !(o.bal!==null && o.bal!==undefined && o.bal>CASH_BLOCK_LIMIT)) return false;
     if(issuesOnly && !caseFlags(o).length) return false;
+    if(fleetF && fleetOf(o)!==fleetF) return false;
     return true;
   });
 
@@ -1249,6 +1261,7 @@ function renderStats(){
     if(stackedOnly && (o.stackCount||0)<2) return false;
     if(cashBlockOnly && !(o.bal!==null && o.bal!==undefined && o.bal>CASH_BLOCK_LIMIT)) return false;
     if(issuesOnly && !caseFlags(o).length) return false;
+    if(fleetF && fleetOf(o)!==fleetF) return false;
     return true;
   }
 
@@ -1548,7 +1561,7 @@ function renderTable(){
       <td><span class="td-vendor">${o.v||'—'}</span></td>
       <td>${o.rd?'<span class="td-dl none" title="Re-delivery: the delay is counted from the original order, not this rider">📦 re-delivery</span>':dlFmt(o.dm)}</td>
       <td>${o.c
-        ?`<span class="td-courier" style="${o.vcat==='hybrid'?'color:#ff6b2b;font-weight:600;':''}">${o.c}</span>${stackBadge(o)}${riderBadge(o)}`
+        ?`<span class="td-courier" style="${o.vcat==='hybrid'?'color:#ff6b2b;font-weight:600;':''}">${o.c}</span>${fleetChip(o)}${stackBadge(o)}${riderBadge(o)}`
         :`<span class="td-nocourier">No courier</span>`}</td>
       <td>${o.phone
         ?`<a href="tel:${o.phone}" style="font-family:var(--mono);font-size:12px;color:var(--blu);text-decoration:none;font-weight:600;">${o.phone}</a>`
@@ -1562,7 +1575,7 @@ function renderTable(){
         ? '<span class="pay-cash">💵 Cash</span>'
         : '<span class="pay-visa">💳 Visa</span>'
       }</td>
-      <td>${followCell(o)}</td>
+      ${followCells(o)}
       <td>
         <button onclick="copyRow(this)" data-id="${o.id}" data-cash="${o.cash}" style="padding:4px 10px;border-radius:6px;border:1.5px solid var(--border2);background:var(--card);cursor:pointer;font-size:12px;font-weight:600;color:var(--text2);font-family:var(--sans);transition:all .13s;" onmouseover="this.style.background='var(--bg)'" onmouseout="this.style.background='var(--card)'">Copy</button>
       </td>
@@ -1750,6 +1763,7 @@ function resetFilters(){
   document.getElementById('btn-cashblock')?.classList.remove('on');
   issuesOnly=false;
   document.getElementById('btn-issues')?.classList.remove('on');
+  fleetF=''; document.querySelectorAll('#fleet-seg button').forEach(b=>b.classList.toggle('on',b.dataset.fl===''));
   applyFilters();
 }
 
@@ -1767,7 +1781,8 @@ function isFiltered(){
     || stackedOnly
     || delayedOnly
     || cashBlockOnly
-    || issuesOnly;
+    || issuesOnly
+    || !!fleetF;
 }
 
 // ── SEARCHABLE SELECT ────────────────────────────────────────
@@ -2068,7 +2083,13 @@ const LOG_ERRORS = {
   busy:'Server busy, try again in a moment',
   bad_request:'Pick a cause first'
 };
-let casesMap = {}, trackErr = '', logState = {id:null}, trackRules = null;
+let casesMap = {}, trackErr = '', logState = {id:null}, trackRules = null, trackCfg = null;
+const FLEET_DEF = {
+  r:{T_ACC:5,T_NP:4,T_NR:5,T_PU:3,T_LR:5,T_LG:8,T_RG:3,D_FP:200,T_LD:10,T_SL:8,T_SD:20},
+  h:{T_ACC:3,T_NP:3,T_NR:5,T_PU:3,T_LR:5,T_LG:8,T_RG:1,D_FP:200,T_LD:8,T_SL:8,T_SD:15}
+};
+function thrOf(o){ const f=fleetOf(o); const c=trackCfg&&(f==='h'?trackCfg.H:trackCfg.R); return c||FLEET_DEF[f]; }
+const MART_REASONS = ['fake_ready','missing_item','mart_slow','waiting_rider2','mart_forgot','item_change'];
 function normRule(x){ return String(x||'').toLowerCase().replace(/^issue::/,'').replace(/\s+/g,' ').replace(/\.$/,'').trim().slice(0,55); }
 // who is responsible for an undispatch: rules kept by the super admin (break name + reason as in Hurrier); falls back to what the bookmarklet decided
 function dropWho(d){
@@ -2093,7 +2114,7 @@ async function loadCases(){
   try{
     const res = await trAPI('live');
     if(res.ok){
-      casesMap = {}; if(res.cfg&&Array.isArray(res.cfg.rules)) trackRules = res.cfg.rules;
+      casesMap = {}; if(res.cfg&&Array.isArray(res.cfg.rules)) trackRules = res.cfg.rules; if(res.cfg&&res.cfg.H&&res.cfg.R) trackCfg = res.cfg;
       (res.cases||[]).forEach(c=>{ casesMap[c.id]=c; });
       trackErr = '';
     } else {
@@ -2106,10 +2127,22 @@ async function loadCases(){
 }
 
 // flags that are active for this order right now
+// flags that come straight from the order's own timeline numbers (bookmarklet): no case needed
+function postFlagsOf(o){
+  const t = thrOf(o), f = [];
+  const st = String(o._s||'');
+  const picked = (st==='picked_up'||st==='left_pickup'||st==='near_dropoff');
+  if(picked && o.dp!=null && Math.round(o.dp*1000) > t.D_FP) f.push('fake_pickup');
+  if(o.pu && o.lp && o.lp>o.pu && (o.lp-o.pu)/60000 >= t.T_SL) f.push('slow_leave');
+  if(o.lp && o.nd && o.nd>o.lp && (o.nd-o.lp)/60000 >= t.T_SD) f.push('slow_drop');
+  if(o.qw!=null && o.qw >= t.T_LD) f.push('long_dispatch');
+  return f;
+}
 function caseFlags(o){
   if(o.rd) return ['re_delivery'];          // missing-item re-delivery: never a rider/mart wait flag
   const f = [];
   if(o.ud>0) f.push('undispatched');        // a rider accepted it and it went back to the queue (from the order timeline)
+  postFlagsOf(o).forEach(k=>f.push(k));
   const c = casesMap[o.id];
   if(!c) return f;
   if(o._s==='accepted'){
@@ -2192,34 +2225,40 @@ document.addEventListener('click',function(e){
 // a PREVIOUS rider gave this order back because of the mart (classified by the bookmarklet, w === 'm')
 function martDropOf(o){ const l=o.ul||[]; for(let i=l.length-1;i>=0;i--){ if(l[i]&&dropWho(l[i])==='m') return l[i]; } return null; }
 function prevRiderNote(o){ const d=martDropOf(o); if(!d) return ''; const why=String(d.r||d.it||'mart').replace(/^Vendor\s*-\s*/i,''); return `<span style="display:block;white-space:normal;max-width:240px;font-size:11px;line-height:1.3;margin:2px 0 0 2px;color:#9a3412">↩ Previous rider re-dispatched it: <b>${esc(why)}</b></span>`; }
-function flagBadge(o, k){
+function flagBadge(o, k, sub){
   const c = casesMap[o.id] || {};
   const now = o.ts || Date.now();
   if(k==='undispatched'){
-    const l = o.ul || [];
+    const l = sub ? sub.l : (o.ul || []);
+    const cnt = sub ? sub.l.length : o.ud;
     const held = Math.round(l.reduce((a,x)=>a+(Number(x.h)||0),0));
     const man = l.filter(x=>x.m).length;
     const kind = !l.length ? '' : (man===l.length ? ' · manual' : (man ? ' · manual+auto' : ' · auto'));
     const lines = l.slice(-3).map(x=>`<span class="ud-note">${esc(x.n||'?')} · held ${x.h}m · ${x.it?esc(x.it):(x.m?'manual':'auto')}${x.r?' · '+esc(x.r):''} · <b>${({m:'mart',s:'system',o:'order',u:'unclassified',r:'rider'})[dropWho(x)]||'rider'}</b></span>`).join('');
-    const uid = String(o.id).replace(/[^0-9A-Za-z_-]/g,'');
-    return `<span class="ud-wrap${udOpen.has(uid)?' open':''}" data-ud="${uid}"><span class="iss-b iss-ud" style="cursor:pointer" title="Tap for details. A rider accepted this order and it was then returned to the queue (undispatch). Counts only accepted orders, not offers that were ignored">🔄 Undispatched ×${o.ud}${l.length?' · held '+held+'m':''}${kind} <span class="caret">▾</span></span><span class="ud-list">${lines}</span></span>`;
+    const uid = String(o.id).replace(/[^0-9A-Za-z_-]/g,'')+(sub?sub.col:'');
+    return `<span class="ud-wrap${udOpen.has(uid)?' open':''}" data-ud="${uid}"><span class="iss-b iss-ud" style="cursor:pointer" title="Tap for details. A rider accepted this order and it was then returned to the queue (undispatch). Counts only accepted orders, not offers that were ignored">🔄 Undispatched ×${cnt}${l.length?' · held '+held+'m':''}${kind} <span class="caret">▾</span></span><span class="ud-list">${lines}</span></span>`;
   }
   if(k==='re_delivery'){
     const t = o.rdt ? ' · from '+tlFmt(o.rdt) : '';
     return `<span class="iss-b iss-rd" title="A new delivery was opened after the first one was completed (missing / changed item). Delay and times are NOT the rider's fault. The captain decides the exact cause with Log cause">📦 Re-delivery${t}</span>`;
   }
+  if(k==='fake_pickup') return `<span class="iss-b iss-mart" title="The rider pressed Picked Up far from the mart (${Math.round(o.dp*1000)} m). The pickup may not be real">🕵 Fake pickup suspect · ${Math.round(o.dp*1000)} m</span>`;
+  if(k==='slow_leave'){ const m=Math.round((o.lp-o.pu)/6000)/10; return `<span class="iss-b iss-rider" title="Picked Up was pressed, but the rider stayed near the mart before leaving (Picked Up → Left Pickup)">🐢 Slow to leave · ${m}m</span>`; }
+  if(k==='slow_drop'){ const m=Math.round((o.nd-o.lp)/6000)/10; return `<span class="iss-b iss-rider" title="Long time between Left Pickup and Near Dropoff">🐢 Slow to drop-off · ${m}m</span>`; }
+  if(k==='long_dispatch') return `<span class="iss-b iss-lg" title="The order waited a long time in the queue before a rider accepted it. Not the mart's or a rider's fault: not enough riders">🕐 Long-dispatch · ${Math.round(o.qw*10)/10}m</span>`;
   if(k==='rider_late'){
+    const kmNote = (fleetOf(o)==='r' && o.dk!=null) ? ` · ${o.dk} km at accept` : '';
     if(o.eta){
       const late = Math.max(0, Math.round((now-o.eta)/60000));
-      return `<span class="iss-b iss-rider" title="Food is ready and the rider has not reached the mart after Hurrier's estimated arrival time">🛵 Rider late · ETA ${tlFmt(o.eta)} · +${late}m</span>`;
+      return `<span class="iss-b iss-rider" title="Food is ready and the rider has not reached the mart after Hurrier's estimated arrival time">🛵 Rider late · ETA ${tlFmt(o.eta)} · +${late}m${kmNote}</span>`;
     }
     const base = o.ac || o.fr || 0;
     const age = base ? Math.max(0, Math.round((now-base)/60000)) : 0;
-    return `<span class="iss-b iss-rider" title="Food is ready but the rider has not reached the mart. Counted from the moment he accepted">🛵 Rider late · accepted ${age}m</span>`;
+    return `<span class="iss-b iss-rider" title="Food is ready but the rider has not reached the mart. Counted from the moment he accepted">🛵 Rider late · accepted ${age}m${kmNote}</span>`;
   }
   if(k==='rider_pickup'){
     const w = Math.max(0, Math.round((now-Math.max(o.fr||0, o.np||c.np||0))/60000));
-    return `<span class="iss-b iss-rider" title="The mart marked the order ready at a normal time and the rider is still at the mart without pressing Picked Up. Counted from the ready time. Neutral until the captain logs the cause: it is counted on the rider only if the captain confirms a rider-side cause">⏱ Waiting after ready · ${w}m</span>`;
+    return `<span class="iss-b iss-rider" title="${fleetOf(o)==='h'?'Hybrid rider (waits at the mart): counted on the rider unless the captain logs a mart cause. ':''}The mart marked the order ready at a normal time and the rider is still at the mart without pressing Picked Up. Counted from the ready time. Neutral until the captain logs the cause: it is counted on the rider only if the captain confirms a rider-side cause">⏱ Waiting after ready · ${w}m</span>`;
   }
   if(k==='mart_suspect'){
     const er = earlyReady(o);
@@ -2231,21 +2270,51 @@ function flagBadge(o, k){
   return `<span class="iss-b iss-nr" title="Rider reached the mart and the order was not ready (or became ready only after he arrived). Counted from his arrival">⏳ Late preparation · ${w}m</span>${prevRiderNote(o)}`;
 }
 
-function followCell(o){
-  if(!TRACK_ON && !o.rd && !(o.ud>0) && !(o.sp&&o.sp.length>1) && !o.lg) return '<span class="td-nocourier">—</span>';
+const RIDER_SIDE = ['rider_issue','rider_forgot','rider_no_show','rider_vehicle'];
+// which column a flag belongs to: m = MART ISSUE, r = RIDER ISSUE, i = ORDER INFO
+function flagCol(o,k){
+  const c = casesMap[o.id] || {};
+  if(k==='rider_late'||k==='fake_pickup'||k==='slow_leave'||k==='slow_drop') return 'r';
+  if(k==='long_dispatch') return 'i';
+  if(k==='mart_suspect' || k==='mart_not_ready') return 'm';
+  if(k==='rider_pickup'){ if(fleetOf(o)==='h') return MART_REASONS.indexOf(c.reason)>=0 ? 'm' : 'r'; return (c.rc || RIDER_SIDE.indexOf(c.reason)>=0) ? 'r' : 'm'; }   // Hybrid waits at the mart: the rider's unless the captain says mart   // neutral = mart until the captain confirms a rider cause
+  if(k==='re_delivery'){ if(RIDER_SIDE.indexOf(c.reason)>=0) return 'r'; if(c.reason==='item_change') return 'i'; return 'm'; }   // mart until the captain says otherwise
+  return 'i';
+}
+function followCols(o){
+  const out = {m:'', r:'', i:''};
   const c = casesMap[o.id];
   const open = c && (o._s==='accepted' || o._s==='near_pickup' || o.rd || o.ud>0);
-  const fl = caseFlags(o);
   const done = open && c.reason;
-  const spChip = largeChip(o) + splitChip(o);
-  if(!fl.length && !done && !spChip) return '<span class="td-nocourier">—</span>';
-  let h = spChip + fl.map(k=>flagBadge(o,k)).join('');
+  caseFlags(o).forEach(k=>{
+    if(k==='undispatched'){
+      const l = o.ul || [];
+      if(!l.length){ out.i += flagBadge(o,k); return; }
+      const g = {m:[], r:[], i:[]};
+      l.forEach(x=>{ const w=dropWho(x); g[w==='m'?'m':(w==='r'?'r':'i')].push(x); });
+      ['m','r','i'].forEach(col=>{ if(g[col].length) out[col] += flagBadge(o,k,{l:g[col],col:col}); });
+      return;
+    }
+    out[flagCol(o,k)] += flagBadge(o,k);
+  });
+  out.i = largeChip(o) + splitChip(o) + out.i;
+  let dn = '';
   if(done){
     const r = REASONS_UI[c.reason];
-    h += `<span class="iss-done" title="${esc(c.note||'')}">✔ ${esc(r?r[0]:c.reason)} · ${esc((c.captain||'').split('@')[0])}</span>`;
+    dn = `<span class="iss-done" title="${esc(c.note||'')}">✔ ${esc(r?r[0]:c.reason)} · ${esc((c.captain||'').split('@')[0])}</span>`;
   }
-  h += `<button class="iss-log" data-id="${esc(o.id)}" onclick="openLog(this.dataset.id)">${done?'Edit':'Log cause'}</button>`;
-  return `<div class="iss-cell">${h}</div>`;
+  const first = out.m ? 'm' : (out.r ? 'r' : (out.i ? 'i' : (dn ? 'm' : '')));
+  if(first){
+    const btn = !c ? '' : `<button class="iss-log" data-id="${esc(o.id)}" onclick="openLog(this.dataset.id)">${done?'Edit':'Log cause'}</button>`;
+    out[first] += dn + btn;
+  }
+  return out;
+}
+function followCells(o){
+  const dash = '<span class="td-nocourier">—</span>';
+  if(!TRACK_ON && !o.rd && !(o.ud>0) && !(o.sp&&o.sp.length>1) && !o.lg) return `<td>${dash}</td><td>${dash}</td><td>${dash}</td>`;
+  const f = followCols(o);
+  return ['m','r','i'].map(k=>`<td>${f[k]?`<div class="iss-cell">${f[k]}</div>`:dash}</td>`).join('');
 }
 
 function updateIssueBtn(){
@@ -2305,6 +2374,29 @@ async function saveLog(){
     btn.disabled = false;
   }
 }
+
+// ── tap-to-explain: phones have no hover, so tapping anything that has a title shows it in a small bubble ──
+(function(){
+  if(!window.matchMedia || !matchMedia('(hover: none)').matches) return;
+  const tip=document.createElement('div');
+  tip.style.cssText='position:fixed;z-index:2147483000;display:none;max-width:260px;background:#1f2937;color:#fff;font:12px/1.45 system-ui,sans-serif;padding:8px 10px;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.3);white-space:normal;text-align:left';
+  document.body.appendChild(tip);
+  let tm=null;
+  const hide=()=>{ tip.style.display='none'; clearTimeout(tm); };
+  document.addEventListener('click',e=>{
+    if(tip.contains(e.target)){ hide(); return; }
+    const t=e.target.closest&&e.target.closest('[title]');
+    if(!t || t.closest('button,a,input,select,textarea,[data-udt],[data-lost],[data-ns],[data-copy],.ud-wrap,.btn')){ hide(); return; }
+    const txt=t.getAttribute('title'); if(!txt){ hide(); return; }
+    tip.textContent=txt; tip.style.display='block';
+    const r=t.getBoundingClientRect(), w=tip.offsetWidth, h=tip.offsetHeight;
+    let x=Math.min(Math.max(8,r.left+r.width/2-w/2), innerWidth-w-8);
+    let y=r.bottom+6; if(y+h>innerHeight-8) y=Math.max(8,r.top-h-6);
+    tip.style.left=x+'px'; tip.style.top=y+'px';
+    clearTimeout(tm); tm=setTimeout(hide,7000);
+  },true);
+  window.addEventListener('scroll',hide,{passive:true,capture:true});
+})();
 
 // ── APP BOOT (runs only after access is confirmed) ───────
 function bootApp(){
