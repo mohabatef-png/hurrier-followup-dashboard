@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>T-Mart Mart Issues — Supervisor</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+:root{
+  --bg:#f0f2f5;--card:#fff;--border:#e4e6ea;--border2:#cdd0d8;--text:#1c1e2e;--text2:#5a5f72;--text3:#9096a8;
+  --accent:#ff6b2b;--acc-bg:#fff4ef;--red:#dc2626;--red-bg:#fef2f2;--red-b:#fecaca;--blu:#2563eb;--blu-bg:#eff6ff;--blu-b:#bfdbfe;
+  --grn:#047857;--grn-bg:#ecfdf5;--grn-b:#a7f3d0;--amb:#92400e;--amb-bg:#fff8e1;--amb-b:#fde68a;
+  --sans:'Inter',system-ui,sans-serif;--mono:'SF Mono','Fira Mono',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);font-size:14px;-webkit-font-smoothing:antialiased}
+.hidden{display:none!important}
+.lk{cursor:pointer;text-decoration:underline dotted}.lk:hover{background:#fef2f2}
+#lostm{position:fixed;inset:0;z-index:210;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;padding:16px}
+#lostm table{width:100%;font-size:12px}#lostm td,#lostm th{padding:6px 8px;text-align:left;border-bottom:1px solid #eee}
+.ocopy{cursor:pointer;color:#2563eb;font-family:monospace}
+button,select,input{font-family:var(--sans)}
+.top{background:var(--card);border-bottom:1px solid var(--border);padding:10px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;position:sticky;top:0;z-index:20}
+.top h1{font-size:15px;font-weight:700}
+.top .sub{font-size:11.5px;color:var(--text2)}
+.gap{flex:1}
+.btn{display:inline-flex;align-items:center;gap:5px;padding:6px 13px;border-radius:7px;font-size:12.5px;font-weight:600;cursor:pointer;border:1.5px solid var(--border2);background:var(--card);color:var(--text2);white-space:nowrap;text-decoration:none}
+.btn:hover{background:var(--bg);color:var(--text)}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn-primary:hover{background:#e85a1c;color:#fff}
+select,.inp{padding:6px 10px;border-radius:7px;border:1.5px solid var(--border2);background:var(--card);color:var(--text);font-size:12.5px;font-weight:600}
+.wrap{max-width:1500px;margin:0 auto;padding:16px 20px 60px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.chips{display:inline-flex;border:1.5px solid var(--border2);border-radius:8px;overflow:hidden;background:var(--card)}
+.chips button{border:none;background:none;padding:6px 12px;font-size:12.5px;font-weight:600;color:var(--text2);cursor:pointer;border-right:1px solid var(--border)}
+.chips button:last-child{border-right:none}
+.chips button.on{background:var(--acc-bg);color:#c2410c}
+.vchip{display:inline-flex;align-items:center;gap:6px;background:var(--blu-bg);border:1px solid var(--blu-b);color:var(--blu);padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700}
+.vchip button{border:none;background:none;cursor:pointer;color:var(--blu);font-weight:700}
+.thr{font-size:11.5px;color:var(--text2);margin:-4px 0 12px}
+.thr b{color:var(--text)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 14px}
+.card .n{font-size:26px;font-weight:700;letter-spacing:-.5px;line-height:1.1}
+.card .l{font-size:11.5px;color:var(--text2);margin-top:4px;font-weight:600}
+.card .s{font-size:11px;color:var(--text3);margin-top:2px}
+.card.click{cursor:pointer}.card.click:hover{border-color:var(--accent)}
+.c-red .n{color:var(--red)}.c-org .n{color:var(--accent)}.c-grn .n{color:var(--grn)}.c-blu .n{color:var(--blu)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+@media(max-width:1000px){.grid2{grid-template-columns:1fr}}
+.panel{background:var(--card);border:1px solid var(--border);border-radius:12px;margin-bottom:14px;overflow:hidden}
+.grid2 .panel{margin-bottom:0}
+.panel h2{font-size:13px;font-weight:700;padding:11px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px}
+.panel h2 .hint{font-weight:500;color:var(--text3);font-size:11.5px}
+.panel .body{padding:12px 14px}
+.scroll{overflow:auto;max-height:520px}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th{position:sticky;top:0;background:#f8f9fb;text-align:left;padding:8px 10px;font-size:11px;letter-spacing:.3px;color:var(--text2);border-bottom:1px solid var(--border);white-space:nowrap;cursor:pointer;user-select:none}
+th.num,td.num{text-align:right}
+td{padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+tr:hover td{background:#fafbfc}
+tr.click{cursor:pointer}
+td.mono{font-family:var(--mono);font-size:12px}
+.b{display:inline-flex;align-items:center;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:700;border:1px solid;white-space:nowrap;margin:0 3px 3px 0}
+.b-rider{background:var(--amb-bg);color:var(--amb);border-color:var(--amb-b)}
+.b-mart{background:var(--red-bg);color:#991b1b;border-color:var(--red-b)}
+.b-nr{background:#f3e8ff;color:#6b21a8;border-color:#e9d5ff}
+.b-ok{background:var(--grn-bg);color:var(--grn);border-color:var(--grn-b)}
+.b-no{background:#f3f4f6;color:var(--text2);border-color:var(--border)}
+.red{color:var(--red);font-weight:700}
+.muted{color:var(--text3)}
+.bar{height:9px;border-radius:5px;background:var(--accent);min-width:2px}
+.brow{display:grid;grid-template-columns:150px 1fr 40px;gap:8px;align-items:center;margin-bottom:7px;font-size:12.5px}
+.brow .t{height:9px;background:#f0f1f4;border-radius:5px;overflow:hidden}
+.trend{display:flex;align-items:flex-end;gap:6px;height:130px;padding-top:6px}
+.trend .col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:14px}
+.trend .bars{flex:1;display:flex;align-items:flex-end;gap:2px;width:100%;justify-content:center}
+.trend .bars i{display:block;width:45%;max-width:22px;border-radius:3px 3px 0 0}
+.trend .d{font-size:10px;color:var(--text3);margin-top:3px}
+.legend{font-size:11px;color:var(--text2);margin-top:8px;display:flex;gap:14px}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}
+.more{display:block;margin:10px auto;}
+.empty{padding:40px 20px;text-align:center;color:var(--text2);font-size:13px;line-height:1.7}
+#gate{position:fixed;inset:0;background:var(--bg);z-index:100;display:flex;align-items:center;justify-content:center;padding:20px}
+.gbox{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:28px;max-width:380px;width:100%;text-align:center}
+.gbox h2{font-size:17px;margin-bottom:6px}.gbox p{font-size:13px;color:var(--text2);margin-bottom:14px;line-height:1.6}
+.gerr{color:var(--red);font-size:12.5px;margin-top:10px}
+#modal{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;padding:16px}
+.mbox{background:var(--card);border-radius:14px;max-width:420px;width:100%;padding:20px}
+#modal .mbox{max-width:720px;max-height:92vh;overflow:auto}
+.rrow{display:grid;grid-template-columns:1.1fr 1.6fr 110px 30px;gap:6px;margin-bottom:6px}.rrow input,.rrow select{width:100%;font-size:12px;padding:6px 8px;border:1px solid #d1d5db;border-radius:8px;background:#fff}
+.mbox h3{font-size:15px;margin-bottom:4px}.mbox p{font-size:12px;color:var(--text2);margin-bottom:12px;line-height:1.5}
+.mrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;font-size:13px;font-weight:600}
+.mrow input{width:80px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1c1e2e;color:#fff;padding:9px 16px;border-radius:9px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:300}
+#toast.on{opacity:1}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid #ddd;border-top-color:var(--accent);border-radius:50%;animation:sp .6s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<div id="gate">
+  <div class="gbox">
+    <h2>T-Mart Mart Issues</h2>
+    <p id="gate-msg">Supervisors only. Sign in with your Talabat Google account.</p>
+    <div id="g_id_signin" style="display:flex;justify-content:center"></div>
+    <div class="gerr" id="gate-err"></div>
+  </div>
+</div>
+
+<div class="top">
+  <div>
+    <h1>📊 Mart Issues — Supervisor</h1>
+    <div class="sub" id="meta">Loading…</div>
+  </div>
+  <select id="hub" onchange="onHub(this.value)"></select>
+  <div class="gap"></div>
+  <a class="btn" id="back" href="index.html">← Live dashboard</a>
+  <button class="btn" id="btn-set" onclick="openSettings()" style="display:none">⚙ Thresholds</button>
+  <button class="btn" onclick="load()" title="Data refreshes by itself every minute while this tab is open"><span id="ref">↻</span> Refresh</button>
+  <button class="btn btn-primary" onclick="exportXlsx()">↓ Excel</button>
+</div>
+
+<div class="wrap">
+  <div class="filters">
+    <div class="chips" id="range">
+      <button data-r="0" onclick="setRange('0')">Today</button>
+      <button data-r="1" onclick="setRange('1')">Yesterday</button>
+      <button data-r="7" onclick="setRange('7')" class="on">7 days</button>
+      <button data-r="30" onclick="setRange('30')">30 days</button>
+      <button data-r="c" onclick="setRange('c')">Custom</button>
+    </div>
+    <span id="custom" class="hidden"><input class="inp" type="date" id="from" onchange="load()"> → <input class="inp" type="date" id="to" onchange="load()"></span>
+    <select id="f-flag" onchange="render()">
+      <option value="">All flags</option>
+      <option value="mart">Mart side (suspect + late preparation)</option>
+      <option value="mart_suspect">Fake ready suspect</option>
+      <option value="mart_not_ready">Late preparation</option>
+      <option value="rider_late">Rider late to mart</option>
+      <option value="rider_pickup">Waiting after ready (ready, not picked up)</option>
+      <option value="re_delivery">Re-delivery (missing item)</option>
+      <option value="undispatched">Undispatched (accepted then returned)</option>
+    </select>
+    <select id="f-cause" onchange="render()"></select>
+    <input class="inp" id="f-q" placeholder="Search mart / order / rider / captain" oninput="render()" style="min-width:230px">
+    <span id="vchip"></span>
+  </div>
+  <div class="thr" id="thr"></div>
+
+  <div class="cards" id="cards"></div>
+
+  <div class="grid2">
+    <div class="panel"><h2>Causes logged by captains <span class="hint">share of flagged orders</span></h2><div class="body" id="reasons"></div></div>
+    <div class="panel"><h2>Daily trend <span class="hint">orders flagged per day</span></h2><div class="body" id="trend"></div></div>
+  </div>
+
+  <div class="panel" style="margin-top:14px"><h2>Riders <span class="hint">time from "food ready" (or his arrival, if later) until he pressed Picked Up · orders where the mart pressed ready far too early are NOT counted against the rider · worst first · the mart search box filters by name</span></h2>
+    <div class="scroll" style="max-height:420px"><table id="t-riders"></table></div></div>
+
+  <div class="panel" style="margin-top:14px"><h2>Undispatch analysis <span class="hint">orders a rider accepted and then gave back: why, and whose behaviour it was · not-seen offers are counted per rider · filters apply</span></h2>
+    <div class="body" id="ud-sum"></div>
+    <div class="scroll" style="max-height:420px"><table id="t-udriders"></table></div>
+    <div class="scroll" style="max-height:260px;margin-top:10px"><table id="t-udmarts"></table></div></div>
+
+  <div class="panel" style="margin-top:14px"><h2>Marts <span class="hint">click a row to see only that mart · filters apply to the case columns</span></h2>
+    <div class="scroll"><table id="t-marts"></table></div></div>
+
+  <div class="grid2" style="margin-top:14px;margin-bottom:14px">
+    <div class="panel"><h2>Captains <span class="hint">who followed up, and how fast</span></h2><div class="scroll" style="max-height:320px"><table id="t-caps"></table></div></div>
+    <div class="panel"><h2>Needs a cause <span class="hint">flagged orders no captain has logged yet</span></h2><div class="scroll" style="max-height:320px"><table id="t-unl"></table></div></div>
+  </div>
+
+  <div class="panel"><h2>All flagged orders <span class="hint" id="cases-n"></span></h2>
+    <div class="scroll" style="max-height:640px"><table id="t-cases"></table></div>
+    <button class="btn more hidden" id="more" onclick="S.limit+=200;render()">Show more</button></div>
+</div>
+
+<div id="lostm" class="hidden" onclick="if(event.target===this)closeLost()"><div class="mbox" style="max-width:760px;max-height:80vh;overflow:auto">
+  <div style="display:flex;justify-content:space-between;align-items:start;gap:10px"><div><h3 id="lost-t"></h3><p id="lost-s"></p></div><button class="btn" onclick="closeLost()">Close</button></div>
+  <div id="lost-b"></div>
+</div></div>
+
+<div id="modal" class="hidden"><div class="mbox">
+  <h3>Flag thresholds</h3>
+  <p>Minutes before an order is flagged. They apply from the next tracker run (≤ 1 min). Only super admins can change them.</p>
+  <div class="mrow"><span>Accepted + food ready, rider hasn't moved</span><input class="inp" type="number" min="1" max="240" id="c-acc"></div>
+  <div class="mrow"><span>Rider at mart, food ready, not handed over</span><input class="inp" type="number" min="1" max="240" id="c-np"></div>
+  <div class="mrow"><span>Rider at mart, mart hasn't marked ready</span><input class="inp" type="number" min="1" max="240" id="c-nr"></div>
+  <div class="mrow"><span>Rider waiting after a LATE ready (mart pressed ready after the expected prep time)</span><input class="inp" type="number" min="1" max="240" id="c-lr"></div>
+  <div class="mrow"><span>Rider waiting after ready on a LARGE or SPLIT order</span><input class="inp" type="number" min="1" max="240" id="c-lg"></div>
+  <div class="mrow"><span>Waiting-after-ready limit (ready → Picked Up). Counted on the rider only when the captain confirms a rider-side cause</span><input class="inp" type="number" min="1" max="240" id="c-pu"></div>
+  <h3 style="margin-top:16px">Undispatch rules</h3>
+  <p>Who is responsible when Hurrier returns an order that a rider accepted. Write the <b>Issue type</b> and/or the <b>Reason</b> exactly as Hurrier shows them in the order's "Additional info" popup (you can copy and paste them; capital letters and the "Issue::" prefix do not matter). The most specific rule wins: Reason + Issue type, then Reason only, then Issue type only. Anything with no rule is shown as <b>Unclassified</b> and counted on nobody.</p>
+  <div id="rules-list"></div>
+  <button class="btn" onclick="addRule()" style="margin-top:6px">+ Add rule</button>
+  <div id="rules-seen" style="margin-top:10px"></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" onclick="closeSettings()">Cancel</button><button class="btn btn-primary" onclick="saveSettings()">Save</button></div>
+</div></div>
+<div id="toast"></div>
+
+<script>
+// ── CONFIG ──────────────────────────────────────────────
+// Same values as the live dashboard (index.html)
+const TRACK_API_URL   = 'https://script.google.com/macros/s/AKfycbz4WN8Gb0zxzdHasHYQ5HyXThOlkMrIF8OD0o99CfTALsfgol9jYNyQ6hz2XP100qW-fQ/exec';
+const GOOGLE_CLIENT_ID = '644434669839-4fqckgn85r098756ssu4lpk2r2cdrrkg.apps.googleusercontent.com';
+const TZ = 'Africa/Cairo';
+const HUB_LABEL = {
+  'mohandsien':'Mohandsien','alexandria':'Alexandria','delta':'Delta','october':'October','haram':'Giza',
+  'maadi-mokattam-helwan':'Maadi','nasr-city-heliopolis':'Nasr City','new-cities':'New Cities',
+  'new-cairo-rehab-tagammoa':'New Cairo','east-south-mid-egypt':'ESM'
+};
+const REASONS = {
+  fake_ready:['Fake ready','جاهز وهمي'], missing_item:['Missing item','صنف ناقص'], mart_slow:['Mart slow to prepare','المارت بطيء في التجهيز'],
+  waiting_rider2:['Waiting for 2nd rider','مستني طيار تاني'], rider_issue:['Rider issue','مشكلة من الطيار'],
+  rider_no_show:['Rider accepted but did not go','الطيار قبل ومراحش'], rider_vehicle:['Rider vehicle / equipment','عطل أو مشكلة في الأداة'], no_riders:['No rider accepting','مفيش طيارين بيقبلوا'], ops_manual:['Manual undispatch (ops)','قرار تشغيلي'],
+  rider_forgot:['Rider forgot an item','الطيار نسي يستلم صنف'], mart_forgot:['Mart forgot an item','المارت نسي يحط صنف'], item_change:['Item change','تغيير في الأصناف'], other:['Other','أخرى']
+};
+
+// ── STATE ───────────────────────────────────────────────
+const S = {token:null, email:'', isSuper:false, hubs:[], hub:'', cfg:{T_ACC:5,T_NP:4,T_NR:5,T_PU:3,T_LR:5,T_LG:8}, range:'7',
+  cases:[], daily:[], riders:[], rSort:{k:'avgPd',d:-1}, trackingNow:0, now:0, vendor:'', limit:200, sort:{k:'mart',d:-1}, capSort:{k:'n',d:-1}};
+
+const esc = v => String(v==null?'':v).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $ = id => document.getElementById(id);
+function toast(m){const e=$('toast');e.textContent=m;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),3000);}
+
+// ── DATE HELPERS (Cairo calendar days) ───────────────────
+function cairoToday(){ return new Date().toLocaleDateString('en-CA',{timeZone:TZ}); }
+function addDays(ymd,n){ const d=new Date(ymd+'T00:00:00Z'); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10); }
+function fmtTime(ms){ return ms? new Date(ms).toLocaleString('en-GB',{timeZone:TZ,day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}) : '—'; }
+function rangeDates(){
+  const t = cairoToday();
+  if(S.range==='c') return {from:$('from').value||t, to:$('to').value||t};
+  const n = Number(S.range);
+  if(n===0) return {from:t,to:t};
+  if(n===1) return {from:addDays(t,-1),to:addDays(t,-1)};
+  return {from:addDays(t,-(n-1)), to:t};
+}
+
+// ── API ─────────────────────────────────────────────────
+function api(action, extra){
+  return fetch(TRACK_API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
+    body:JSON.stringify(Object.assign({action, idToken:S.token}, extra||{}))}).then(r=>r.json());
+}
+
+// ── MODEL (pure functions) ───────────────────────────────
+function toObjs(cols, rows){ return rows.map(r=>{const o={};cols.forEach((c,i)=>o[c]=r[i]);return o;}); }
+function flagsOf(c){
+  const f=[]; if(c.rider_late_at) f.push('rider_late'); if(c.rider_pickup_at) f.push('rider_pickup'); if(c.mart_suspect_at) f.push('mart_suspect'); if(c.mart_not_ready_at) f.push('mart_not_ready'); if(c.redelivery_at) f.push('re_delivery'); if(c.undispatch_n>0) f.push('undispatched'); return f;
+}
+function riderSide(c){ return !!(c.rider_late_at||(c.rider_pickup_at&&c.rider_conf)); }
+function isMart(c){ return !!(c.mart_suspect_at||c.mart_not_ready_at||(c.rider_pickup_at&&!c.rider_conf)); }
+function flagAt(c){ const t=[c.rider_late_at,c.rider_pickup_at,c.mart_suspect_at,c.mart_not_ready_at,c.redelivery_at,c.undispatch_at].filter(Boolean); return t.length?Math.min.apply(null,t):0; }
+function respMin(c){ return (c.reason && c.logged_at && flagAt(c)) ? Math.max(0,(c.logged_at-flagAt(c))/60000) : null; }
+function median(a){ if(!a.length) return null; const s=a.slice().sort((x,y)=>x-y); const m=s.length>>1; return s.length%2?s[m]:(s[m-1]+s[m])/2; }
+const fix1 = v => v==null? '—' : (Math.round(v*10)/10).toString();
+
+function applyFilters(cases, f){
+  const q=(f.q||'').toLowerCase().trim();
+  return cases.filter(c=>{
+    if(f.vendor && c.vendor!==f.vendor) return false;
+    if(f.flag==='mart' && !isMart(c)) return false;
+    if(f.flag && f.flag!=='mart' && !flagsOf(c).includes(f.flag)) return false;
+    if(f.cause==='none' && c.reason) return false;
+    if(f.cause && f.cause!=='none' && c.reason!==f.cause) return false;
+    if(q && !(`${c.vendor} ${c.id} ${c.courier} ${c.captain} ${c.zone}`.toLowerCase().includes(q))) return false;
+    return true;
+  });
+}
+
+function martStats(cases, daily, f){
+  const m={};
+  const get=v=>m[v]||(m[v]={vendor:v,picked:0,n_np:0,sum_np:0,max_np:0,n_r2p:0,sum_r2p:0,n_prep:0,sum_prep:0,max_prep:0,n_early:0,n_wait:0,sum_wait:0,n_mdrop:0,cases:0,mart:0,rider:0,redel:0,unl:0,r:{}});
+  daily.forEach(d=>{
+    if(f.vendor && d.vendor!==f.vendor) return;
+    const x=get(d.vendor); x.picked+=d.picked; x.n_np+=d.n_np; x.sum_np+=d.sum_np; x.max_np=Math.max(x.max_np,d.max_np); x.n_r2p+=d.n_r2p; x.sum_r2p+=d.sum_r2p; x.n_prep+=(d.n_prep||0); x.sum_prep+=(d.sum_prep||0); x.max_prep=Math.max(x.max_prep,d.max_prep||0); x.n_early+=(d.n_fake||0); x.n_wait+=(d.n_wait||0); x.sum_wait+=(d.sum_wait||0);
+  });
+  cases.forEach(c=>{
+    const x=get(c.vendor); dropsOf(c).forEach(d=>{ if(dropWho(d)==='m') x.n_mdrop++; }); x.cases++; if(isMart(c)) x.mart++; if(riderSide(c)) x.rider++; if(c.redelivery_at) x.redel++; if(!c.reason) x.unl++; else x.r[c.reason]=(x.r[c.reason]||0)+1;
+  });
+  return Object.keys(m).map(k=>{
+    const x=m[k]; x.avgNp=x.n_np?x.sum_np/x.n_np:null; x.avgR2p=x.n_r2p?x.sum_r2p/x.n_r2p:null; x.avgPrep=x.n_prep?x.sum_prep/x.n_prep:null; x.avgWait=x.n_wait?x.sum_wait/x.n_wait:null; x.rate=x.picked?x.mart/x.picked*100:null; return x;
+  });
+}
+
+function captainStats(cases){
+  const m={};
+  cases.forEach(c=>{
+    if(!c.reason||!c.captain) return;
+    const x=m[c.captain]||(m[c.captain]={captain:c.captain,n:0,resp:[],r:{}});
+    x.n++; const r=respMin(c); if(r!=null) x.resp.push(r); x.r[c.reason]=(x.r[c.reason]||0)+1;
+  });
+  return Object.keys(m).map(k=>{
+    const x=m[k]; x.med=median(x.resp); const top=Object.entries(x.r).sort((a,b)=>b[1]-a[1])[0]; x.top=top?top[0]:''; x.fake=x.r.fake_ready||0; return x;
+  });
+}
+
+function kpis(cases, daily, f){
+  const dd = f.vendor? daily.filter(d=>d.vendor===f.vendor):daily;
+  const picked=dd.reduce((a,d)=>a+d.picked,0);
+  const nnp=dd.reduce((a,d)=>a+d.n_np,0), snp=dd.reduce((a,d)=>a+d.sum_np,0);
+  const nr=dd.reduce((a,d)=>a+d.n_r2p,0), sr=dd.reduce((a,d)=>a+d.sum_r2p,0);
+  const logged=cases.filter(c=>c.reason);
+  const mart=cases.filter(isMart);
+  return {
+    picked, cases:cases.length, mart:mart.length, rider:cases.filter(c=>riderSide(c)).length, redel:cases.filter(c=>c.redelivery_at).length, undis:cases.filter(c=>c.undispatch_n>0).length,
+    martRate: picked? mart.length/picked*100 : null,
+    logged:logged.length, unl:cases.length-logged.length, loggedPct: cases.length? logged.length/cases.length*100 : null,
+    fake:cases.filter(c=>c.reason==='fake_ready').length, missing:cases.filter(c=>c.reason==='missing_item').length,
+    avgNp: nnp? snp/nnp : null, avgR2p: nr? sr/nr : null,
+    medResp: median(logged.map(respMin).filter(v=>v!=null))
+  };
+}
+
+// ── RENDER ──────────────────────────────────────────────
+function curFilters(){ return {vendor:S.vendor, flag:$('f-flag').value, cause:$('f-cause').value, q:$('f-q').value}; }
+
+function prevRiderNote(c){ let l=[]; try{ l=JSON.parse(c.undispatch_log||'[]')||[]; }catch(e){} for(let i=l.length-1;i>=0;i--){ if(l[i]&&dropWho(l[i])==='m') return ' <span class="muted" style="font-size:11px">Previous rider re-dispatched it: '+esc(String(l[i].r||l[i].it||'mart').replace(/^Vendor\s*-\s*/i,''))+'</span>'; } return ''; }
+const udOpen=new Set();
+function udBadge(c){
+  const l=dropsOf(c).slice(-6);
+  const id=String(c.id).replace(/[^0-9A-Za-z_-]/g,'');
+  const rows=l.map(d=>{ const w=dropWho(d); return `<div style="font-size:11px;line-height:1.35;margin-top:3px;max-width:300px;white-space:normal"><b>${esc(d.n||'?')}</b> held ${d.h!=null?fix1(Number(d.h)):'—'} min<br><span class="muted">${esc(causeOf(d))}${d.it&&d.r?' · '+esc(String(d.it)):''} · <b style="color:${WHO_C[w]}">${WHO_L[w]}</b></span></div>`; }).join('');
+  return `<span class="b b-nr lkb" data-udt="${id}" style="cursor:pointer" title="Click to see who gave the order back and why">🔄 Undispatched ×${c.undispatch_n} <span style="font-size:10px">▾</span></span><div class="udd" data-udd="${id}" ${udOpen.has(id)?'':'hidden'}>${rows||'<div class="muted" style="font-size:11px">No details kept.</div>'}</div>`;
+}
+function flagBadges(c){
+  const info=(c.large_order?'<span class="b b-ok">📦 Large order</span>':'')+(c.split_n>1?`<span class="b b-ok">👥 Split ×${c.split_n}</span>`:'');
+  return info+flagsOf(c).map(f=>f==='rider_late'?'<span class="b b-rider">🛵 Rider late</span>':f==='rider_pickup'?'<span class="b b-nr">⏱ Waiting after ready</span>':f==='mart_suspect'?'<span class="b b-mart">🚨 Fake ready suspect</span>'+prevRiderNote(c):f==='re_delivery'?'<span class="b b-ok">📦 Re-delivery</span>':f==='undispatched'?udBadge(c):'<span class="b b-nr">⏳ Late preparation</span>'+prevRiderNote(c)).join('');
+}
+function causeBadge(c){
+  if(!c.reason) return '<span class="b b-no">Not logged</span>';
+  const r=REASONS[c.reason]; return `<span class="b b-ok">${esc(r?r[0]:c.reason)}</span>`;
+}
+
+function render(){
+  if(!S.loaded) return;
+  const f=curFilters();
+  const cases=applyFilters(S.cases,f);
+  const daily=S.daily;
+  const k=kpis(cases,daily,f);
+
+  $('vchip').innerHTML = S.vendor? `<span class="vchip">${esc(S.vendor)} <button onclick="setVendor('')" title="Clear">✕</button></span>`:'';
+  $('thr').innerHTML = `Flags: food ready and the rider has not arrived by Hurrier's estimated arrival time (rider late; ≥ <b>${S.cfg.T_ACC}m</b> since accept when no estimate) · fake ready suspect: ready pressed less than half of Hurrier's expected prep time after the mart confirmed · rider pickup delay: ready at a normal time and the rider still at the mart ≥ <b>${S.cfg.T_NP}m</b> after it (<b>${S.cfg.T_LR}m</b> after a late ready, <b>${S.cfg.T_LG}m</b> on large / split orders) · no ready time yet and rider at the mart ≥ <b>${S.cfg.T_NR}m</b> from his arrival (late preparation). Times are ±3 min (snapshot based).`;
+
+  // KPI cards
+  const card=(n,l,s,cls,click)=>`<div class="card ${cls||''} ${click?'click':''}" ${click?`onclick="${click}"`:''}><div class="n">${n}</div><div class="l">${l}</div>${s?`<div class="s">${s}</div>`:''}</div>`;
+  $('cards').innerHTML =
+    card(k.picked.toLocaleString(),'Orders picked up','tracked in this period','c-blu')+
+    card(k.cases,'Flagged orders', `${k.rider} rider late · ${k.mart} mart side · ${k.redel} re-delivery · ${k.undis} undispatched`,'c-org')+
+    card(k.mart,'Mart-side cases', k.martRate==null?'':fix1(k.martRate)+'% of picked orders','c-red')+
+    card(k.fake,'Confirmed fake ready', k.missing+' missing item','c-red')+
+    card(fix1(k.avgNp)+'<small style="font-size:13px"> min</small>','Avg wait at mart','Near Pickup → Picked Up','')+
+    card(fix1(k.avgR2p)+'<small style="font-size:13px"> min</small>','Avg ready → picked up','food ready → Picked Up','')+
+    card(k.loggedPct==null?'—':Math.round(k.loggedPct)+'%','Logged by captains', k.unl+' still need a cause','c-grn', "document.getElementById('f-cause').value='none';render()")+
+    card(k.medResp==null?'—':fix1(k.medResp)+'<small style="font-size:13px"> min</small>','Median response','flag → captain logged','');
+
+  // reasons
+  const rc={}; cases.forEach(c=>{const key=c.reason||'none'; rc[key]=(rc[key]||0)+1;});
+  const rmax=Math.max(1,...Object.values(rc));
+  const order=Object.keys(REASONS).concat(['none']);
+  $('reasons').innerHTML = cases.length? order.filter(key=>rc[key]).map(key=>{
+    const lbl = key==='none'?'Not logged yet':REASONS[key][0];
+    return `<div class="brow"><span>${esc(lbl)}</span><div class="t"><div class="bar" style="width:${rc[key]/rmax*100}%;${key==='none'?'background:#c7cad3':''}"></div></div><b>${rc[key]}</b></div>`;
+  }).join('') : '<div class="empty">No flagged orders in this view.</div>';
+
+  // trend
+  const days=[]; const {from,to}=rangeDates(); for(let d=from; d<=to && days.length<62; d=addDays(d,1)) days.push(d);
+  const byDay={}; days.forEach(d=>byDay[d]={m:0,r:0}); cases.forEach(c=>{ if(byDay[c.date]){ if(isMart(c)) byDay[c.date].m++; if(riderSide(c)) byDay[c.date].r++; } });
+  const tmax=Math.max(1,...days.map(d=>Math.max(byDay[d].m,byDay[d].r)));
+  $('trend').innerHTML = `<div class="trend">${days.map(d=>`<div class="col" title="${d}: ${byDay[d].m} mart-side, ${byDay[d].r} rider late"><div class="bars"><i style="height:${byDay[d].m/tmax*100}%;background:#dc2626"></i><i style="height:${byDay[d].r/tmax*100}%;background:#f59e0b"></i></div><span class="d">${d.slice(5)}</span></div>`).join('')}</div>
+    <div class="legend"><span><i style="background:#dc2626"></i>Mart side</span><span><i style="background:#f59e0b"></i>Rider late</span></div>`;
+
+  renderMarts(cases,daily,f);
+  renderRiders(f);
+  renderUndis(cases);
+  renderCaptains(cases);
+  renderUnlogged(cases);
+  renderCases(cases);
+}
+
+const MART_COLS=[['vendor','MART',0],['picked','PICKED',1],['avgNp','AVG WAIT AT MART',1],['max_np','MAX WAIT',1],['avgR2p','AVG READY→PICK',1],['avgPrep','AVG MART PREP',1],['n_early','READY TOO EARLY',1],['avgWait','AVG WAIT AFTER READY',1],['n_mdrop','MART-CAUSED UNDISPATCH',1],['cases','FLAGGED',1],['mart','MART SIDE',1],['rate','MART %',1],
+  ['fake_ready','FAKE READY',1],['missing_item','MISSING',1],['mart_slow','SLOW PREP',1],['waiting_rider2','2ND RIDER',1],['redel','RE-DELIVERY',1],['unl','NOT LOGGED',1]];
+function mval(x,k){ if(k==='max_np') return x.max_np; if(REASONS[k]) return x.r[k]||0; return x[k]; }
+function renderMarts(cases,daily,f){
+  let rows=martStats(cases,daily,f);
+  const q=f.q.toLowerCase().trim();
+  rows=rows.filter(x=>x.picked||x.cases);
+  if(q) rows=rows.filter(x=>x.vendor.toLowerCase().includes(q) || cases.some(c=>c.vendor===x.vendor));
+  const {k,d}=S.sort;
+  rows.sort((a,b)=>{ const av=k==='mart'?a.mart:mval(a,k), bv=k==='mart'?b.mart:mval(b,k);
+    if(typeof av==='string') return av.localeCompare(bv)*d; return ((av==null?-1:av)-(bv==null?-1:bv))*d; });
+  const maxRate=Math.max(0,...rows.map(r=>r.rate||0));
+  $('t-marts').innerHTML = `<thead><tr>${MART_COLS.map(([key,l,n])=>`<th class="${n?'num':''}" onclick="sortMarts('${key}')">${l}${S.sort.k===key?(S.sort.d<0?' ▾':' ▴'):''}</th>`).join('')}</tr></thead><tbody>${
+    rows.map(x=>`<tr class="click" data-v="${esc(x.vendor)}" onclick="setVendor(this.dataset.v)">
+      <td>${esc(x.vendor.replace(/^talabat mart,?\s*/i,''))||'—'}</td><td class="num">${x.picked}</td><td class="num ${x.avgNp>=S.cfg.T_NP?'red':''}">${fix1(x.avgNp)}</td><td class="num">${x.n_np?fix1(x.max_np):'—'}</td>
+      <td class="num">${fix1(x.avgR2p)}</td><td class="num ${x.avgPrep>=S.cfg.T_NR?'red':''}">${fix1(x.avgPrep)}</td><td class="num ${x.n_early?'red':'muted'}" title="Ready pressed less than half of Hurrier's expected prep time after the mart confirmed">${x.n_early}</td><td class="num ${x.avgWait>=S.cfg.T_PU?'red':''}" title="Average wait from ready to Picked Up. Counted here unless a captain confirmed it was the rider">${fix1(x.avgWait)}</td><td class="num ${x.n_mdrop?'red':'muted'}" title="Rider accepted, then Hurrier returned the order because of the mart (late preparation / pickup idle)">${x.n_mdrop}</td><td class="num">${x.cases}</td><td class="num ${x.mart?'red':''}">${x.mart}</td>
+      <td class="num ${x.rate&&x.rate===maxRate?'red':''}">${x.rate==null?'—':fix1(x.rate)+'%'}</td>
+      <td class="num ${x.r.fake_ready?'red':'muted'}">${x.r.fake_ready||0}</td><td class="num">${x.r.missing_item||0}</td><td class="num">${x.r.mart_slow||0}</td><td class="num">${x.r.waiting_rider2||0}</td><td class="num ${x.redel?'':'muted'}">${x.redel}</td><td class="num ${x.unl?'':'muted'}">${x.unl}</td></tr>`).join('')
+  }</tbody>`;
+  if(!rows.length) $('t-marts').innerHTML='<tbody><tr><td class="empty">No data for this period yet.</td></tr></tbody>';
+}
+
+// ── RIDERS: pickup delay = Picked Up time − max(food ready, rider arrival)  (the rider is already at the mart) ──
+function riderStats(){
+  const m={};
+  S.riders.forEach(r=>{
+    const x=m[r.courier]||(m[r.courier]={courier:r.courier,picked:0,n_pd:0,sum_pd:0,max_pd:0,n_over:0,n_drop:0,held_drop:0,n_excl:0,n_dmart:0,n_ns:0});
+    x.n_excl+=(r.n_excl||0); x.n_dmart+=(r.n_dmart||0); x.n_ns+=(r.n_ns||0); x.n_drop+=(r.n_drop||0); x.held_drop+=(r.held_drop||0);
+    x.picked+=r.picked; x.n_pd+=r.n_pd; x.sum_pd+=r.sum_pd; x.max_pd=Math.max(x.max_pd,r.max_pd); x.n_over+=r.n_over;
+  });
+  // lost orders are counted from the cases with the CURRENT rules (so a rule change applies to past orders too, and the numbers match the drill-down list)
+  Object.keys(m).forEach(k=>{ m[k].n_drop=0; m[k].held_drop=0; });
+  S.cases.forEach(c=>dropsOf(c).forEach(d=>{ if(dropWho(d)!=='r'||!d.n) return; const x=m[d.n]||(m[d.n]={courier:d.n,picked:0,n_pd:0,sum_pd:0,max_pd:0,n_over:0,n_drop:0,held_drop:0,n_excl:0,n_dmart:0,n_ns:0}); x.n_drop++; x.held_drop+=Number(d.h)||0; }));
+  return Object.keys(m).map(k=>{ const x=m[k]; x.avgPd=x.n_pd?x.sum_pd/x.n_pd:null; x.overPct=x.n_pd?x.n_over/x.n_pd*100:null; return x; });
+}
+const RIDER_COLS=[['courier','RIDER',0],['picked','ORDERS',1],['avgPd','AVG PICKUP DELAY (CAPTAIN-CONFIRMED)',1],['max_pd','MAX',1],['n_over','OVER LIMIT',1],['overPct','OVER %',1],['n_drop','LOST ORDERS (RIDER-CAUSED)',1],['n_ns','NOT SEEN',1],['held_drop','HELD BEFORE LOSING (min)',1],['n_excl','NOT COUNTED (READY TOO EARLY)',1]];
+function renderRiders(f){
+  let rows=riderStats().filter(x=>x.picked||x.n_drop||x.n_ns);
+  const q=(f.q||'').toLowerCase().trim(); if(q) rows=rows.filter(x=>x.courier.toLowerCase().includes(q));
+  const {k,d}=S.rSort;
+  rows.sort((a,b)=>{ const av=a[k]==null?-1:a[k], bv=b[k]==null?-1:b[k]; return (typeof av==='string'?av.localeCompare(bv):av-bv)*d; });
+  $('t-riders').innerHTML = rows.length ? `<thead><tr>${RIDER_COLS.map(([key,l,n])=>`<th class="${n?'num':''}" onclick="sortRiders('${key}')">${l}${S.rSort.k===key?(S.rSort.d<0?' ▾':' ▴'):''}</th>`).join('')}</tr></thead><tbody>${
+    rows.slice(0,300).map(x=>`<tr><td>${esc(x.courier)}</td><td class="num">${x.picked}</td><td class="num ${x.avgPd>=S.cfg.T_PU?'red':''}">${x.avgPd==null?'—':fix1(x.avgPd)+' min'}</td><td class="num">${x.n_pd?fix1(x.max_pd)+' min':'—'}</td><td class="num ${x.n_over?'red':'muted'}">${x.n_over}</td><td class="num">${x.overPct==null?'—':fix1(x.overPct)+'%'}</td><td class="num ${x.n_drop?'red lk':'muted'}" ${x.n_drop?`data-lost="${esc(x.courier)}" title="Click to see these orders"`:''}>${x.n_drop}</td><td class="num ${x.n_ns?'red lk':'muted'}" ${x.n_ns?`data-ns="${esc(x.courier)}" `:''}title="Order offered but never opened: auto-accept off / no internet / not taking orders. Click to see the orders">${x.n_ns}</td><td class="num">${x.n_drop?fix1(x.held_drop):'—'}</td><td class="num ${x.n_excl?'':'muted'}">${x.n_excl}</td></tr>`).join('')}</tbody>`
+    : '<tbody><tr><td class="empty">No rider data for this period yet (needs orders with a known food-ready time and arrival time).</td></tr></tbody>';
+}
+function sortRiders(k){ S.rSort = {k, d: S.rSort.k===k ? -S.rSort.d : (k==='courier'?1:-1)}; render(); }
+
+function renderCaptains(cases){
+  const rows=captainStats(cases);
+  const {k,d}=S.capSort;
+  rows.sort((a,b)=>{ const av=a[k]==null?-1:a[k], bv=b[k]==null?-1:b[k]; return (typeof av==='string'?av.localeCompare(bv):av-bv)*d; });
+  $('t-caps').innerHTML = rows.length? `<thead><tr><th onclick="sortCaps('captain')">CAPTAIN</th><th class="num" onclick="sortCaps('n')">LOGGED</th><th class="num" onclick="sortCaps('med')">MEDIAN RESPONSE</th><th class="num" onclick="sortCaps('fake')">FAKE READY</th><th>TOP CAUSE</th></tr></thead><tbody>${
+    rows.map(x=>`<tr><td>${esc(x.captain)}</td><td class="num">${x.n}</td><td class="num">${x.med==null?'—':fix1(x.med)+' min'}</td><td class="num">${x.fake}</td><td>${x.top?esc(REASONS[x.top]?REASONS[x.top][0]:x.top):'—'}</td></tr>`).join('')}</tbody>`
+    : '<tbody><tr><td class="empty">No captain has logged a cause in this view.</td></tr></tbody>';
+}
+
+function renderUnlogged(cases){
+  const rows=cases.filter(c=>!c.reason).sort((a,b)=>flagAt(b)-flagAt(a)).slice(0,100);
+  $('t-unl').innerHTML = rows.length? `<thead><tr><th>FLAGGED</th><th>MART</th><th>ORDER</th><th>FLAG</th><th>NOW</th></tr></thead><tbody>${
+    rows.map(c=>`<tr><td>${fmtTime(flagAt(c))}</td><td>${esc(c.vendor.replace(/^talabat mart,?\s*/i,''))}</td><td class="mono">${esc(c.id)}</td><td>${flagBadges(c)}</td><td>${c.outcome==='open'?'<span class="b b-rider">Open</span>':esc(c.outcome)}</td></tr>`).join('')}</tbody>`
+    : '<tbody><tr><td class="empty">Everything flagged has a cause logged 🎉</td></tr></tbody>';
+}
+
+function renderCases(cases){
+  const rows=cases.slice().sort((a,b)=>flagAt(b)-flagAt(a));
+  $('cases-n').textContent = rows.length+' orders';
+  const shown=rows.slice(0,S.limit);
+  $('more').classList.toggle('hidden', rows.length<=S.limit);
+  $('t-cases').innerHTML = `<thead><tr><th>FLAGGED AT</th><th>HUB</th><th>MART</th><th>ORDER</th><th>RIDER</th><th>FLAGS</th><th class="num">READY→PICK</th><th class="num">WAIT AT MART</th><th class="num">RIDER ORDERS</th><th class="num" title="How many times the order was taken from a rider (un-dispatched) and given to another one">RE-ASSIGNED</th><th>RESULT</th><th>CAUSE</th><th>NOTE</th><th>CAPTAIN</th><th class="num">RESPONSE</th></tr></thead><tbody>${
+    shown.map(c=>`<tr><td>${fmtTime(flagAt(c))}</td><td>${esc(HUB_LABEL[c.hub]||c.hub)}</td><td>${esc(c.vendor.replace(/^talabat mart,?\s*/i,''))}</td><td class="mono">${esc(c.id)}</td><td>${esc(c.courier)}</td>
+      <td>${flagBadges(c)}</td><td class="num">${fix1(c.ready_to_pick_min)}</td><td class="num">${fix1(c.np_wait_min)}</td><td class="num">${c.rider_orders||'—'}</td><td class="num">${c.riders>1?`<span class="b b-nr">🔄 ×${c.riders-1}</span>`:'—'}</td>
+      <td>${c.outcome==='open'?'<span class="b b-rider">Open</span>':c.outcome==='picked'?'<span class="b b-ok">Picked</span>':'<span class="b b-no">Gone</span>'}</td>
+      <td>${causeBadge(c)}</td><td style="max-width:240px">${esc(c.note)}</td><td>${esc(c.captain)}</td><td class="num">${respMin(c)==null?'—':fix1(respMin(c))+' min'}</td></tr>`).join('')
+  }</tbody>`;
+  if(!shown.length) $('t-cases').innerHTML='<tbody><tr><td class="empty">No flagged orders in this view.</td></tr></tbody>';
+}
+
+// ── ACTIONS ─────────────────────────────────────────────
+function sortMarts(k){ S.sort = {k, d: S.sort.k===k ? -S.sort.d : (k==='vendor'?1:-1)}; render(); }
+function sortCaps(k){ S.capSort = {k, d: S.capSort.k===k ? -S.capSort.d : (k==='captain'?1:-1)}; render(); }
+function setVendor(v){ S.vendor=v; S.limit=200; render(); if(v) $('t-cases').scrollIntoView({behavior:'smooth',block:'start'}); }
+function setRange(r){
+  S.range=r;
+  document.querySelectorAll('#range button').forEach(b=>b.classList.toggle('on',b.dataset.r===r));
+  $('custom').classList.toggle('hidden', r!=='c');
+  if(r==='c'){ const t=cairoToday(); if(!$('from').value) $('from').value=addDays(t,-6); if(!$('to').value) $('to').value=t; }
+  load();
+}
+function onHub(h){ S.hub=h; try{ const u=new URL(location.href); u.searchParams.set('hub',h); history.replaceState(null,'',u); }catch(e){}; load(); }
+
+async function load(silent){
+  if(!S.token || !S.hub) return;
+  if(S.busy) return; S.busy=true;
+  $('ref').innerHTML='<span class="spin"></span>';
+  const {from,to}=rangeDates();
+  try{
+    const res = await api('report',{hub:S.hub,from,to});
+    if(!res.ok){
+      if(res.error==='auth'){ sessionStorage.removeItem('tmart_id_token'); showGate('Session expired — sign in again.',true); }
+      else if(res.error==='forbidden') toast('You do not have access to this hub');
+      else if(!silent) toast('Could not load the report ('+(res.error||'error')+')');
+    } else {
+      S.cfg=res.cfg||S.cfg; S.trackingNow=res.tracking_now||0; S.now=res.now;
+      S.cases=toObjs(res.case_cols,res.cases); S.nsAll=S.cases.filter(c=>c.ns_n>0); S.cases=S.cases.filter(c=>!(c.ns_n>0 && !flagsOf(c).length && !c.reason)); S.daily=toObjs(res.daily_cols,res.daily); S.riders=res.riders_cols?toObjs(res.riders_cols,res.riders):[];
+      S.loaded=true; if(!silent) S.limit=200; S.updatedAt=Date.now();
+      $('meta').textContent = `${S.email} · ${S.hub==='all'?'All hubs':(HUB_LABEL[S.hub]||S.hub)} · ${from===to?from:from+' → '+to} · ${S.trackingNow} orders tracked live · updated ${new Date(S.updatedAt).toTimeString().slice(0,5)} (auto-refresh every minute)`;
+      render();
+    }
+  }catch(e){ if(!silent) toast('Network error'); }
+  S.busy=false;
+  $('ref').textContent='↻';
+}
+
+// auto-refresh: every minute, only while the tab is visible and no dialog is open; catches up when the tab comes back
+function autoTick(){
+  if(document.hidden||!S.loaded||!S.token) return;
+  const m=$('modal'), lm=$('lostm'); if((m&&!m.classList.contains('hidden'))||(lm&&!lm.classList.contains('hidden'))) return;
+  if(Date.now()-(S.updatedAt||0)<55000) return;
+  load(true);
+}
+setInterval(autoTick,15000);
+document.addEventListener('visibilitychange',autoTick);
+
+// ── EXPORT ──────────────────────────────────────────────
+function exportXlsx(){
+  if(!S.loaded){ toast('Nothing to export yet'); return; }
+  const f=curFilters(); const cases=applyFilters(S.cases,f).slice().sort((a,b)=>flagAt(b)-flagAt(a));
+  const sheetCases=cases.map(c=>({
+    'Flagged at':fmtTime(flagAt(c)),Date:c.date,Hub:HUB_LABEL[c.hub]||c.hub,Mart:c.vendor,Order:c.id,Rider:c.courier,Zone:c.zone,
+    'Rider late':c.rider_late_at?'Y':'','Waiting after ready':c.rider_pickup_at?'Y':'','Fake ready suspect':c.mart_suspect_at?'Y':'','Late preparation':c.mart_not_ready_at?'Y':'','Re-delivery':c.redelivery_at?'Y':'','Undispatched (x)':c.undispatch_n||'',
+    'Ready→Pick (min)':c.ready_to_pick_min,'Wait at mart (min)':c.np_wait_min,'Max ready age (min)':c.max_ready_age_min,'Rider orders':c.rider_orders,'Re-assigned (times)':Math.max(0,(c.riders||1)-1),
+    Result:c.outcome,Cause:c.reason?(REASONS[c.reason]?REASONS[c.reason][0]:c.reason):'',Note:c.note,Captain:c.captain,
+    'Response (min)':respMin(c)==null?'':Math.round(respMin(c)*10)/10}));
+  const sheetMarts=martStats(cases,S.daily,f).filter(x=>x.picked||x.cases).sort((a,b)=>b.mart-a.mart).map(x=>({
+    Mart:x.vendor,Picked:x.picked,'Avg wait at mart (min)':x.avgNp==null?'':Math.round(x.avgNp*10)/10,'Max wait (min)':x.max_np,'Avg ready→pick (min)':x.avgR2p==null?'':Math.round(x.avgR2p*10)/10,'Avg mart prep (min)':x.avgPrep==null?'':Math.round(x.avgPrep*10)/10,'Ready too early':x.n_early,
+    Flagged:x.cases,'Mart side':x.mart,'Mart %':x.rate==null?'':Math.round(x.rate*10)/10,'Fake ready':x.r.fake_ready||0,'Missing item':x.r.missing_item||0,
+    'Slow prep':x.r.mart_slow||0,'Waiting 2nd rider':x.r.waiting_rider2||0,'Rider issue':x.r.rider_issue||0,Other:x.r.other||0,'Not logged':x.unl}));
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(sheetMarts),'Marts');
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(sheetCases),'Flagged orders');
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(riderStats().filter(x=>x.picked||x.n_drop||x.n_ns).sort((a,b)=>(b.avgPd||0)-(a.avgPd||0)).map(x=>({Rider:x.courier,Orders:x.picked,'Avg pickup delay (min)':x.avgPd==null?'':Math.round(x.avgPd*10)/10,'Max (min)':x.n_pd?x.max_pd:'','Over limit':x.n_over,'Over %':x.overPct==null?'':Math.round(x.overPct*10)/10,'Lost orders (rider-caused)':x.n_drop,'Not seen':x.n_ns,'Held before losing (min)':x.n_drop?Math.round(x.held_drop*10)/10:'','Not counted (ready too early)':x.n_excl}))),'Riders');
+  const {from,to}=rangeDates();
+  XLSX.writeFile(wb,`mart-issues_${S.hub}_${from}_${to}.xlsx`);
+}
+
+// ── SETTINGS (super admin) ───────────────────────────────
+function openSettings(){ $('c-acc').value=S.cfg.T_ACC; $('c-np').value=S.cfg.T_NP; $('c-nr').value=S.cfg.T_NR; $('c-pu').value=S.cfg.T_PU; $('c-lr').value=S.cfg.T_LR; $('c-lg').value=S.cfg.T_LG; renderRules((S.cfg&&S.cfg.rules)||[]); $('modal').classList.remove('hidden'); }
+function closeSettings(){ $('modal').classList.add('hidden'); }
+async function saveSettings(){
+  const cfg={T_ACC:Number($('c-acc').value),T_NP:Number($('c-np').value),T_NR:Number($('c-nr').value),T_PU:Number($('c-pu').value),T_LR:Number($('c-lr').value),T_LG:Number($('c-lg').value)};
+  if(Object.values(cfg).some(v=>!(v>=1&&v<=240))){ toast('Use 1–240 minutes'); return; }
+  cfg.rules=readRules();
+  try{ const res=await api('setConfig',{cfg}); if(res.ok){ S.cfg=res.cfg; closeSettings(); render(); toast('Thresholds saved'); } else toast(res.error==='forbidden'?'Super admins only':'Could not save'); }
+  catch(e){ toast('Network error'); }
+}
+
+// ── SIGN-IN + BOOT ──────────────────────────────────────
+function showGate(msg,showBtn){
+  $('gate').classList.remove('hidden');
+  $('gate-msg').textContent=msg;
+  $('g_id_signin').style.display = showBtn===false?'none':'flex';
+}
+function buildCauseSelect(){
+  $('f-cause').innerHTML='<option value="">All causes</option><option value="none">Not logged yet</option>'+Object.keys(REASONS).map(k=>`<option value="${k}">${REASONS[k][0]}</option>`).join('');
+}
+async function boot(){
+  if(/^PASTE_/.test(TRACK_API_URL)){ showGate('Tracking is not configured yet: set TRACK_API_URL in this file.',false); return; }
+  try{
+    const res=await api('myHubs');
+    if(!res.ok){ sessionStorage.removeItem('tmart_id_token'); showGate('Sign in with your Talabat Google account.',true); return; }
+    S.email=res.email; S.isSuper=!!res.isSuper; S.cfg=res.cfg||S.cfg;
+    if(!res.hubs.length){ showGate('This page is for hub managers and super admins only.',false); return; }
+    S.hubs=res.hubs.slice();
+    const opts=(S.isSuper?[['all','All hubs']]:[]).concat(S.hubs.map(h=>[h,HUB_LABEL[h]||h]));
+    $('hub').innerHTML=opts.map(([v,l])=>`<option value="${v}">${esc(l)}</option>`).join('');
+    const want=new URLSearchParams(location.search).get('hub');
+    S.hub = opts.some(o=>o[0]===want)? want : opts[0][0];
+    $('hub').value=S.hub;
+    $('btn-set').style.display=S.isSuper?'inline-flex':'none';
+    $('back').href='index.html'+(S.hub!=='all'?'?hub='+encodeURIComponent(S.hub):'');
+    $('gate').classList.add('hidden');
+    load();
+  }catch(e){ showGate('Could not reach the tracking server, check your connection and reload.',false); }
+}
+function onCred(resp){ S.token=resp.credential; sessionStorage.setItem('tmart_id_token',resp.credential); boot(); }
+function startAuth(){
+  if(typeof google==='undefined'||!google.accounts){ setTimeout(startAuth,400); return; }
+  google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,callback:onCred});
+  google.accounts.id.renderButton($('g_id_signin'),{theme:'outline',size:'large',text:'signin_with'});
+  let cached=null; try{ cached=sessionStorage.getItem('tmart_id_token'); }catch(e){}
+  if(cached){ S.token=cached; boot(); } else google.accounts.id.prompt();
+}
+buildCauseSelect();
+startAuth();
+
+
+// ── Undispatch analysis (computed from the undispatch log kept on each case) ──
+function normRule(x){ return String(x||'').toLowerCase().replace(/^issue::/,'').replace(/\s+/g,' ').replace(/\.$/,'').trim().slice(0,55); }
+// who is responsible for an undispatch: the rules the super admin keeps in ⚙ Thresholds (break name + reason as written in Hurrier, most specific wins)
+function dropWho(d){
+  const rules=S.cfg&&S.cfg.rules; if(!Array.isArray(rules)) return d.w||'r';
+  const ni=normRule(d.it), nr=normRule(d.r); let best=null,bs=-1;
+  rules.forEach(x=>{ const xi=normRule(x.it), xr=normRule(x.r); if(!xi&&!xr) return; if(xi&&xi!==ni) return; if(xr&&xr!==nr) return; const sc=(xr?2:0)+(xi?1:0); if(sc>bs){ bs=sc; best=x.w; } });
+  if(best) return best;
+  if(!ni&&!nr&&/event_bus_consumer/i.test(String(d.pb||''))) return 's';
+  return 'u';
+}
+function dropsOf(c){ try{ return JSON.parse(c.undispatch_log||'[]')||[]; }catch(e){ return []; } }
+function causeOf(d){
+  const r=String(d.r||'').replace(/^(Rider|System|Order|Vendor)\s*-\s*/i,'').replace(/\s*-\s*not willing.*$/i,'').replace(/\.$/,'').trim();
+  if(r) return r.slice(0,40);
+  const it=String(d.it||'');
+  if(/PickupIdle/i.test(it)) return 'Pickup idle (rider stayed at the mart)';
+  if(/Logout/i.test(it)) return 'Logout / offline';
+  if(/PickupNoGps/i.test(it)) return 'No GPS / not moving after accept';
+  if(/Redispatch/i.test(it)) return 'Redispatch request';
+  if(/NotSeen/i.test(it)) return 'Not seen';
+  return it||'Unknown';
+}
+const WHO_L={r:'Rider',m:'Mart',s:'System',o:'Order',u:'Unclassified'};
+const WHO_C={r:'#dc2626',m:'#d97706',s:'#6b7280',o:'#7c3aed',u:'#9ca3af'};
+function renderUndis(cases){
+  const all=[]; cases.forEach(c=>dropsOf(c).forEach(d=>all.push({d,c,w:dropWho(d),cause:causeOf(d)})));
+  const rs=riderStats(); const ns=rs.reduce((a,x)=>a+x.n_ns,0);
+  // summary by cause
+  const g={}; all.forEach(x=>{ const k=x.w+'|'+x.cause; g[k]=(g[k]||0)+1; });
+  const rowsS=Object.keys(g).map(k=>{ const [w,cause]=[k.slice(0,1),k.slice(2)]; return {w,cause,n:g[k]}; }).sort((a,b)=>b.n-a.n);
+  if(ns) rowsS.push({w:'r',cause:'Not seen (offered, never opened)',n:ns,ns:1});
+  const mx=Math.max(1,...rowsS.map(x=>x.n)); const tot=rowsS.reduce((a,x)=>a+x.n,0)||1;
+  const unc=all.filter(x=>x.w==='u').length;
+  const uncMsg=unc?`<div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;padding:6px 10px;margin-bottom:8px;font-size:12px">${unc} undispatch(es) have no rule yet, so they are counted on nobody. Add them in ⚙ Thresholds → Undispatch rules.</div>`:'';
+  $('ud-sum').innerHTML = uncMsg + (rowsS.length ? rowsS.slice(0,14).map(x=>`<div class="brow" title="${x.ns?'Order offered to the rider and never opened: auto-accept off, no internet, or not taking orders':'Accepted by a rider and then returned to the queue'}"><span><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${WHO_C[x.w]};margin-right:6px"></i>${esc(x.cause)} <span class="muted" style="font-size:11px">· ${WHO_L[x.w]}</span></span><div class="t"><div class="bar" style="width:${x.n/mx*100}%;background:${WHO_C[x.w]}"></div></div><b>${x.n} <span class="muted" style="font-weight:400;font-size:11px">${Math.round(x.n/tot*100)}%</span></b></div>`).join('') : '<div class="empty">No undispatched orders in this view.</div>');
+  // per rider (rider-caused only)
+  const rc={}; const byCause={};
+  all.filter(x=>x.w==='r').forEach(x=>{ byCause[x.cause]=(byCause[x.cause]||0)+1; const n=x.d.n||'?'; const o=rc[n]||(rc[n]={rider:n,total:0,held:0,c:{}}); o.total++; o.held+=Number(x.d.h)||0; o.c[x.cause]=(o.c[x.cause]||0)+1; });
+  rs.forEach(x=>{ if(x.n_ns){ const o=rc[x.courier]||(rc[x.courier]={rider:x.courier,total:0,held:0,c:{}}); o.ns=x.n_ns; } });
+  const top=Object.keys(byCause).sort((a,b)=>byCause[b]-byCause[a]).slice(0,5);
+  const rows=Object.keys(rc).map(k=>rc[k]).sort((a,b)=>(b.total+(b.ns||0))-(a.total+(a.ns||0))).slice(0,200);
+  $('t-udriders').innerHTML = rows.length ? `<thead><tr><th title="The rider">RIDER</th><th class="num" title="Times he accepted an order and gave it back because of his own behaviour">LOST (RIDER-CAUSED)</th>${top.map(t=>`<th class="num" title="Times he gave an order back for this reason: ${esc(t)}">${esc(t.toUpperCase())}</th>`).join('')}<th class="num" title="Other rider-side reasons">OTHER</th><th class="num" title="Offered orders he never opened: auto-accept off, no internet, or not taking orders">NOT SEEN</th><th class="num" title="Total minutes he held the orders before giving them back">HELD (MIN)</th></tr></thead><tbody>${rows.map(r=>{ const inTop=top.reduce((a,t)=>a+(r.c[t]||0),0); return `<tr><td>${esc(r.rider)}</td><td class="num ${r.total?'red lk':'muted'}" ${r.total?`data-lost="${esc(r.rider)}" title="Click to see these orders"`:''}>${r.total}</td>${top.map(t=>`<td class="num ${r.c[t]?'lk':'muted'}" ${r.c[t]?`data-lost="${esc(r.rider)}" data-cause="${esc(t)}" title="Click to see these orders"`:''}>${r.c[t]||0}</td>`).join('')}<td class="num ${r.total-inTop?'':'muted'}">${r.total-inTop}</td><td class="num ${r.ns?'red lk':'muted'}" ${r.ns?`data-ns="${esc(r.rider)}" title="Click to see the orders"`:''}>${r.ns||0}</td><td class="num">${r.total?fix1(r.held):'—'}</td></tr>`; }).join('')}</tbody>` : '<tbody><tr><td class="empty">No rider-caused undispatches in this view.</td></tr></tbody>';
+  // marts (mart-caused)
+  const mm={}; all.filter(x=>x.w==='m').forEach(x=>{ const v=x.c.vendor||'—'; const o=mm[v]||(mm[v]={vendor:v,n:0,c:{}}); o.n++; o.c[x.cause]=(o.c[x.cause]||0)+1; });
+  const mrows=Object.keys(mm).map(k=>mm[k]).sort((a,b)=>b.n-a.n).slice(0,100);
+  $('t-udmarts').innerHTML = mrows.length ? `<thead><tr><th title="The mart">MART (MART-CAUSED UNDISPATCH)</th><th class="num" title="Rider accepted and gave the order back because of the mart">COUNT</th><th title="Reasons given">REASONS</th></tr></thead><tbody>${mrows.map(m=>`<tr><td>${esc(String(m.vendor).replace(/^talabat mart,?\s*/i,''))}</td><td class="num red">${m.n}</td><td>${Object.keys(m.c).map(k=>esc(k)+' ×'+m.c[k]).join(' · ')}</td></tr>`).join('')}</tbody>` : '';
+}
+
+
+// ── Drill-down: which orders are behind a rider's LOST ORDERS number ──
+function closeLost(){ $('lostm').classList.add('hidden'); }
+function showLost(rider,cause){
+  const rows=[];
+  S.cases.forEach(c=>dropsOf(c).forEach(d=>{ if(dropWho(d)==='r' && d.n===rider && (!cause||causeOf(d)===cause)) rows.push({c,d}); }));
+  rows.sort((a,b)=>(b.c.date||'').localeCompare(a.c.date||'')||String(b.c.id).localeCompare(String(a.c.id)));
+  $('lost-t').textContent=rider+' · lost orders'+(cause?' · '+cause:'');
+  $('lost-s').textContent=rows.length+' order(s) he accepted and then gave back because of his own behaviour. Click an order number to copy it, then search it in Hurrier.';
+  $('lost-b').innerHTML=rows.length?`<table><thead><tr><th>ORDER</th><th>DATE</th><th>MART</th><th>HELD</th><th>REASON</th><th>NOW WITH</th></tr></thead><tbody>${rows.map(({c,d})=>`<tr><td><span class="ocopy" data-copy="${esc(c.id)}" title="Click to copy">${esc(c.id)}</span></td><td>${esc(c.date||'')}</td><td>${esc(String(c.vendor||'').replace(/^talabat mart,?\s*/i,''))}</td><td>${d.h!=null?fix1(Number(d.h))+' min':'—'}</td><td>${esc(causeOf(d))}</td><td>${esc(c.courier||'—')}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No details kept for these orders (only the last 6 undispatches of each order are stored).</div>';
+  $('lostm').classList.remove('hidden');
+}
+function showNs(rider){
+  const rows=[];
+  (S.nsAll||[]).forEach(c=>{ let l=[]; try{ l=JSON.parse(c.ns_log||'[]')||[]; }catch(e){} const n=l.filter(x=>x===rider).length; if(n) rows.push({c,n}); });
+  rows.sort((a,b)=>(b.c.date||'').localeCompare(a.c.date||'')||String(b.c.id).localeCompare(String(a.c.id)));
+  $('lost-t').textContent=rider+' · not seen';
+  $('lost-s').textContent=rows.length+' order(s) offered to him and never opened (auto-accept off, no internet, or not taking orders). Click an order number to copy it.';
+  $('lost-b').innerHTML=rows.length?`<table><thead><tr><th>ORDER</th><th>DATE</th><th>MART</th><th>TIMES</th><th>NOW WITH</th></tr></thead><tbody>${rows.map(({c,n})=>`<tr><td><span class="ocopy" data-copy="${esc(c.id)}" title="Click to copy">${esc(c.id)}</span></td><td>${esc(c.date||'')}</td><td>${esc(String(c.vendor||'').replace(/^talabat mart,?\s*/i,''))}</td><td>${n}</td><td>${esc(c.courier||'—')}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No order numbers were kept for these (they are stored from now on).</div>';
+  $('lostm').classList.remove('hidden');
+}
+document.addEventListener('click',e=>{
+  const ut=e.target.closest&&e.target.closest('[data-udt]'); if(ut){ const id=ut.dataset.udt, box=ut.parentNode.querySelector('[data-udd="'+id+'"]'); if(box){ box.hidden=!box.hidden; if(box.hidden) udOpen.delete(id); else udOpen.add(id); } return; }
+  const nn=e.target.closest&&e.target.closest('[data-ns]'); if(nn){ showNs(nn.dataset.ns); return; }
+  const l=e.target.closest&&e.target.closest('[data-lost]'); if(l){ showLost(l.dataset.lost,l.dataset.cause||''); return; }
+  const c=e.target.closest&&e.target.closest('[data-copy]'); if(c){ try{ navigator.clipboard.writeText(c.dataset.copy); toast('Copied '+c.dataset.copy); }catch(err){ toast(c.dataset.copy); } }
+});
+
+
+// ── Undispatch rules editor (⚙ Thresholds) ──
+const WHO_OPTS=[['r','Rider'],['m','Mart'],['s','System'],['o','Order']];
+function ruleRow(x){ return `<div class="rrow"><input data-f="it" placeholder="Issue type, e.g. Issue::PickupIdleOrder" value="${esc(x.it||'')}"><input data-f="r" placeholder="Reason, e.g. Late Order Preparation" value="${esc(x.r||'')}"><select data-f="w">${WHO_OPTS.map(([v,l])=>`<option value="${v}" ${x.w===v?'selected':''}>${l}</option>`).join('')}</select><button class="btn" title="Delete this rule" onclick="this.parentNode.remove()">✕</button></div>`; }
+function renderRules(list){
+  $('rules-list').innerHTML=list.map(ruleRow).join('');
+  // breaks / reasons seen in the data that no rule covers yet
+  const seen={}; (S.cases||[]).forEach(c=>dropsOf(c).forEach(d=>{ if(dropWho(d)!=='u') return; const k=(d.it||'')+'||'+(d.r||''); (seen[k]=seen[k]||{it:d.it||'',r:d.r||'',n:0}).n++; }));
+  const arr=Object.keys(seen).map(k=>seen[k]).sort((a,b)=>b.n-a.n).slice(0,20);
+  window.__seenRules=arr;
+  $('rules-seen').innerHTML=arr.length?`<div style="font-size:12px;font-weight:600;margin-bottom:4px">Seen in the data, no rule yet</div>${arr.map((x,i)=>`<div style="display:flex;gap:8px;align-items:center;font-size:12px;margin-bottom:4px"><span style="flex:1">${esc(x.it||'—')} <span class="muted">·</span> ${esc(x.r||'—')} <span class="muted">· ×${x.n}</span></span><button class="btn" onclick="addSeen(${i})">Add rule</button></div>`).join('')}`:'';
+}
+function addRule(x){ const d=document.createElement('div'); d.innerHTML=ruleRow(x||{it:'',r:'',w:'r'}); $('rules-list').appendChild(d.firstChild); }
+function addSeen(i){ const x=window.__seenRules[i]; if(x) addRule({it:x.it,r:x.r,w:'r'}); }
+function readRules(){
+  return [...document.querySelectorAll('#rules-list .rrow')].map(r=>({it:r.querySelector('[data-f=it]').value.trim(),r:r.querySelector('[data-f=r]').value.trim(),w:r.querySelector('[data-f=w]').value})).filter(x=>x.it||x.r);
+}
+
+// ── Column help: every header AND every cell of the tables shows an explanation on hover (long-press on phones) ──
+const COL_HELP={
+ 'MART':'The mart (vendor).','PICKED':'Orders picked up in the selected period.',
+ 'AVG WAIT AT MART':'Average time riders waited at the mart: from arrival (Near Pickup) to Picked Up.',
+ 'MAX WAIT':'Longest wait at the mart (arrival to Picked Up) in the period.',
+ 'AVG READY→PICK':'Average time from the mart pressing ready until the rider pressed Picked Up.',
+ 'AVG MART PREP':'Average preparation time: from the mart confirming the order until food ready.',
+ 'READY TOO EARLY':"Orders where ready was pressed less than half of Hurrier's expected prep time (TES) after the mart confirmed, and at least 1 minute earlier. Excluded from rider stats.",
+ 'AVG WAIT AFTER READY':'Average wait from ready to Picked Up. Counted on the mart unless a captain confirmed it was the rider.',
+ 'MART-CAUSED UNDISPATCH':'A rider accepted, then gave the order back because of the mart (Late Order Preparation / Pickup idle / Vendor reason).',
+ 'FLAGGED':'Orders that raised any flag in the period.','MART SIDE':'Flagged orders on the mart side: Fake ready suspect, Late preparation, or Waiting after ready not confirmed as the rider.',
+ 'MART %':'Mart-side flagged orders divided by orders picked up.','FAKE READY':'Orders where the captain logged Fake ready as the cause.',
+ 'MISSING':'Captain logged a missing item.','SLOW PREP':'Captain logged slow preparation.','2ND RIDER':'Captain logged: waiting for the second rider (large / split order).',
+ 'RE-DELIVERY':'Orders delivered again (second delivery after the first one completed).','NOT LOGGED':'Flagged orders no captain has logged a cause for yet.',
+ 'RIDER':'The rider.','ORDERS':'Orders picked up in the period.',
+ 'AVG PICKUP DELAY (CAPTAIN-CONFIRMED)':'Average wait after ready counted on the rider. Only orders where a captain confirmed a rider-side cause.',
+ 'MAX':'Longest confirmed pickup delay.','OVER LIMIT':'Confirmed pickup delays above the limit (Thresholds → T_PU).','OVER %':'Over-limit orders divided by confirmed pickup delays.',
+ 'LOST ORDERS (RIDER-CAUSED)':'Rider accepted and the order was returned because of the rider (re-dispatch request, support, logout). Mart-caused returns are not counted.',
+ 'NOT SEEN':'Orders offered to the rider and never opened: auto-accept off, no internet, or not taking orders.',
+ 'HELD BEFORE LOSING (MIN)':'Total minutes the rider held the orders before losing them.',
+ 'NOT COUNTED (READY TOO EARLY)':'Orders not counted against the rider because ready was pressed too early.',
+ 'CAPTAIN':'The logistics captain who logged the cause.','LOGGED':'Cases the captain logged a cause for.','MEDIAN RESPONSE':'Median time from the flag to the captain logging a cause.',
+ 'TOP CAUSE':'Most frequently logged cause.','NOW':'Current status of the order.','ORDER':'Order id.','FLAG':'The flag raised on the order.','FLAGS':'Flags raised on the order.',
+ 'FLAGGED AT':'When the first flag was raised.','HUB':'Hub.','READY→PICK':'Time from ready to Picked Up.','WAIT AT MART':'Time from rider arrival to Picked Up.',
+ 'RIDER ORDERS':"Orders the rider was carrying.",'RE-ASSIGNED':'How many times the order was taken from a rider and given to another one.',
+ 'RESULT':'How the order ended.','CAUSE':'Cause logged by the captain.','NOTE':"Captain's note.",'RESPONSE':'Time from the flag to the captain logging a cause.'
+};
+function applyColHelp(){
+  ['t-marts','t-riders','t-caps','t-unl','t-cases','t-udriders','t-udmarts'].forEach(id=>{
+    const t=document.getElementById(id); if(!t) return;
+    const ths=[...t.querySelectorAll('thead th')]; if(!ths.length) return;
+    const tips=ths.map(th=>{ const k=th.textContent.replace(/[▾▴]/g,'').trim().toUpperCase(); const tip=th.getAttribute('title')||COL_HELP[k]||''; if(tip&&!th.getAttribute('title')) th.setAttribute('title',tip); return tip; });
+    t.querySelectorAll('tbody tr').forEach(tr=>[...tr.children].forEach((td,i)=>{ if(tips[i]&&!td.getAttribute('title')) td.setAttribute('title',tips[i]); }));
+  });
+}
+['t-marts','t-riders','t-caps','t-unl','t-cases','t-udriders','t-udmarts'].forEach(id=>{ const t=document.getElementById(id); if(t) new MutationObserver(applyColHelp).observe(t,{childList:true,subtree:true}); });
+applyColHelp();
+</script>
+</body>
+</html>
