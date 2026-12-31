@@ -2085,8 +2085,8 @@ const LOG_ERRORS = {
 };
 let casesMap = {}, trackErr = '', logState = {id:null}, trackRules = null, trackCfg = null;
 const FLEET_DEF = {
-  r:{T_ACC:5,T_NP:4,T_NR:5,T_PU:3,T_LG:8,T_RG:3,D_FP:200,T_LD:10,T_SL:8,T_SD:20},
-  h:{T_ACC:3,T_NP:3,T_NR:5,T_PU:3,T_LG:8,T_RG:1,D_FP:200,T_LD:8,T_SL:8,T_SD:15}
+  r:{T_ACC:5,T_NP:4,T_NR:5,T_PU:3,T_LG:8,T_RG:3,D_FP:200,T_LD:10,T_SL:8,T_SD:15,T_SC:5},
+  h:{T_ACC:3,T_NP:3,T_NR:5,T_PU:3,T_LG:8,T_RG:1,D_FP:200,T_LD:8,T_SL:8,T_SD:10,T_SC:5}
 };
 function thrOf(o){ const f=fleetOf(o); const c=trackCfg&&(f==='h'?trackCfg.H:trackCfg.R); return c||FLEET_DEF[f]; }
 const MART_REASONS = ['fake_ready','missing_item','mart_slow','waiting_rider2','mart_forgot','item_change'];
@@ -2135,6 +2135,7 @@ function postFlagsOf(o){
   if(picked && o.dp!=null && Math.round(o.dp*1000) > t.D_FP) f.push('fake_pickup');
   if(o.pu && o.lp && o.lp>o.pu && (o.lp-o.pu)/60000 >= t.T_SL) f.push('slow_leave');
   if(o.lp && o.nd && o.nd>o.lp && (o.nd-o.lp)/60000 >= t.T_SD) f.push('slow_drop');
+  if(st==='near_dropoff' && o.nd && ((o.ts||Date.now())-o.nd)/60000 >= t.T_SC) f.push('slow_complete');
   if(o.qw!=null && o.qw >= t.T_LD) f.push('long_dispatch');
   return f;
 }
@@ -2245,6 +2246,7 @@ function flagBadge(o, k, sub){
   if(k==='fake_pickup') return `<span class="iss-b iss-mart" title="The rider pressed Picked Up far from the mart (${Math.round(o.dp*1000)} m). The pickup may not be real">🕵 Fake pickup suspect · ${Math.round(o.dp*1000)} m</span>`;
   if(k==='slow_leave'){ const m=Math.round((o.lp-o.pu)/6000)/10; return `<span class="iss-b iss-rider" title="Picked Up was pressed, but the rider stayed near the mart before leaving (Picked Up → Left Pickup)">🐢 Slow to leave · ${m}m</span>`; }
   if(k==='slow_drop'){ const m=Math.round((o.nd-o.lp)/6000)/10; return `<span class="iss-b iss-rider" title="Long time between Left Pickup and Near Dropoff">🐢 Slow to drop-off · ${m}m</span>`; }
+  if(k==='slow_complete'){ const m=Math.round(((o.ts||Date.now())-o.nd)/6000)/10; return `<span class="iss-b iss-rider" title="The rider reached the customer (Near Dropoff) but has not pressed Completed yet">🐢 Slow to complete · ${m}m</span>`; }
   if(k==='long_dispatch') return `<span class="iss-b iss-lg" title="The order waited a long time in the queue before a rider accepted it. Not the mart's or a rider's fault: not enough riders">🕐 Long-dispatch · ${Math.round(o.qw*10)/10}m</span>`;
   if(k==='rider_late'){
     const kmNote = (fleetOf(o)==='r' && o.dk!=null) ? ` · ${o.dk} km at accept` : '';
@@ -2274,7 +2276,7 @@ const RIDER_SIDE = ['rider_issue','rider_forgot','rider_no_show','rider_vehicle'
 // which column a flag belongs to: m = MART ISSUE, r = RIDER ISSUE, i = ORDER INFO
 function flagCol(o,k){
   const c = casesMap[o.id] || {};
-  if(k==='rider_late'||k==='fake_pickup'||k==='slow_leave'||k==='slow_drop') return 'r';
+  if(k==='rider_late'||k==='fake_pickup'||k==='slow_leave'||k==='slow_drop'||k==='slow_complete') return 'r';
   if(k==='long_dispatch') return 'i';
   if(k==='mart_suspect' || k==='mart_not_ready') return 'm';
   if(k==='rider_pickup'){ if(fleetOf(o)==='h') return MART_REASONS.indexOf(c.reason)>=0 ? 'm' : 'r'; return (c.rc || RIDER_SIDE.indexOf(c.reason)>=0) ? 'r' : 'm'; }   // Hybrid waits at the mart: the rider's unless the captain says mart   // neutral = mart until the captain confirms a rider cause
