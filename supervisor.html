@@ -147,6 +147,7 @@ td.mono{font-family:var(--mono);font-size:12px}
       <option value="fake_pickup">Fake pickup suspect</option>
       <option value="slow_leave">Slow to leave (after Picked Up)</option>
       <option value="slow_drop">Slow to drop-off</option>
+      <option value="slow_complete">Slow to complete (at the customer, not Completed)</option>
       <option value="long_dispatch">Long-dispatch (waited for a rider)</option>
     </select>
     <select id="f-fleet" onchange="render()"><option value="">All fleets</option><option value="h">Hybrid</option><option value="r">Regular</option></select>
@@ -255,15 +256,15 @@ function api(action, extra){
 // ── MODEL (pure functions) ───────────────────────────────
 function toObjs(cols, rows){ return rows.map(r=>{const o={};cols.forEach((c,i)=>o[c]=r[i]);return o;}); }
 function flagsOf(c){
-  const f=[]; if(c.rider_late_at) f.push('rider_late'); if(c.rider_pickup_at) f.push('rider_pickup'); if(c.mart_suspect_at) f.push('mart_suspect'); if(c.mart_not_ready_at) f.push('mart_not_ready'); if(c.redelivery_at) f.push('re_delivery'); if(c.undispatch_n>0) f.push('undispatched'); if(c.fake_pickup_at) f.push('fake_pickup'); if(c.slow_leave_at) f.push('slow_leave'); if(c.slow_drop_at) f.push('slow_drop'); if(c.long_dispatch_at) f.push('long_dispatch'); return f;
+  const f=[]; if(c.rider_late_at) f.push('rider_late'); if(c.rider_pickup_at) f.push('rider_pickup'); if(c.mart_suspect_at) f.push('mart_suspect'); if(c.mart_not_ready_at) f.push('mart_not_ready'); if(c.redelivery_at) f.push('re_delivery'); if(c.undispatch_n>0) f.push('undispatched'); if(c.fake_pickup_at) f.push('fake_pickup'); if(c.slow_leave_at) f.push('slow_leave'); if(c.slow_drop_at) f.push('slow_drop'); if(c.slow_complete_at) f.push('slow_complete'); if(c.long_dispatch_at) f.push('long_dispatch'); return f;
 }
 const MART_REASONS=['fake_ready','missing_item','mart_slow','waiting_rider2','mart_forgot','item_change'];
 // the wait after ready: Hybrid riders wait at the mart, so it is the RIDER's unless the captain logged a mart cause; Regular: neutral (mart's) until the captain confirms a rider cause
 function waitIsRider(c){ return c.fleet==='h' ? MART_REASONS.indexOf(c.reason)<0 : !!c.rider_conf; }
-function riderSide(c){ return !!(c.rider_late_at||(c.rider_pickup_at&&waitIsRider(c))||c.fake_pickup_at||c.slow_leave_at||c.slow_drop_at); }
+function riderSide(c){ return !!(c.rider_late_at||(c.rider_pickup_at&&waitIsRider(c))||c.fake_pickup_at||c.slow_leave_at||c.slow_drop_at||c.slow_complete_at); }
 function isMart(c){ return !!(c.mart_suspect_at||c.mart_not_ready_at||(c.rider_pickup_at&&!waitIsRider(c))); }
 function fleetLbl(f){ return f==='h'?'<span class="b b-nr">Hybrid</span>':f==='r'?'<span class="b b-ok">Regular</span>':'<span class="muted">—</span>'; }
-function flagAt(c){ const t=[c.rider_late_at,c.rider_pickup_at,c.mart_suspect_at,c.mart_not_ready_at,c.redelivery_at,c.undispatch_at,c.fake_pickup_at,c.slow_leave_at,c.slow_drop_at,c.long_dispatch_at].filter(Boolean); return t.length?Math.min.apply(null,t):0; }
+function flagAt(c){ const t=[c.rider_late_at,c.rider_pickup_at,c.mart_suspect_at,c.mart_not_ready_at,c.redelivery_at,c.undispatch_at,c.fake_pickup_at,c.slow_leave_at,c.slow_drop_at,c.slow_complete_at,c.long_dispatch_at].filter(Boolean); return t.length?Math.min.apply(null,t):0; }
 function respMin(c){ return (c.reason && c.logged_at && flagAt(c)) ? Math.max(0,(c.logged_at-flagAt(c))/60000) : null; }
 function median(a){ if(!a.length) return null; const s=a.slice().sort((x,y)=>x-y); const m=s.length>>1; return s.length%2?s[m]:(s[m-1]+s[m])/2; }
 const fix1 = v => v==null? '—' : (Math.round(v*10)/10).toString();
@@ -338,7 +339,7 @@ function udBadge(c,sub){
   const rows=l.map(d=>{ const w=dropWho(d); return `<div style="font-size:11px;line-height:1.35;margin-top:3px;max-width:300px;white-space:normal"><b>${esc(d.n||'?')}</b> held ${d.h!=null?fix1(Number(d.h)):'—'} min<br><span class="muted">${esc(causeOf(d))}${d.it&&d.r?' · '+esc(String(d.it)):''} · <b style="color:${WHO_C[w]}">${WHO_L[w]}</b></span></div>`; }).join('');
   return `<span class="b b-nr lkb" data-udt="${id}" style="cursor:pointer" title="Click to see who gave the order back and why">🔄 Undispatched ×${sub?all.length:c.undispatch_n} <span style="font-size:10px">▾</span></span><div class="udd" data-udd="${id}" ${udOpen.has(id)?'':'hidden'}>${rows||'<div class="muted" style="font-size:11px">No details kept.</div>'}</div>`;
 }
-const NEWB={fake_pickup:c=>`<span class="b b-mart">🕵 Fake pickup suspect · ${c.dp_m} m</span>`, slow_leave:c=>`<span class="b b-rider">🐢 Slow to leave · ${fix1(c.sl_min)}m</span>`, slow_drop:c=>`<span class="b b-rider">🐢 Slow to drop-off · ${fix1(c.sd_min)}m</span>`, long_dispatch:c=>`<span class="b b-ok">🕐 Long-dispatch · ${fix1(c.qw_min)}m</span>`};
+const NEWB={fake_pickup:c=>`<span class="b b-mart">🕵 Fake pickup suspect · ${c.dp_m} m</span>`, slow_leave:c=>`<span class="b b-rider">🐢 Slow to leave · ${fix1(c.sl_min)}m</span>`, slow_drop:c=>`<span class="b b-rider">🐢 Slow to drop-off · ${fix1(c.sd_min)}m</span>`, slow_complete:c=>`<span class="b b-rider">🐢 Slow to complete · ${fix1(c.sc_min)}m</span>`, long_dispatch:c=>`<span class="b b-ok">🕐 Long-dispatch · ${fix1(c.qw_min)}m</span>`};
 function flagBadges(c){
   const info=(c.large_order?'<span class="b b-ok">📦 Large order</span>':'')+(c.split_n>1?`<span class="b b-ok">👥 Split ×${c.split_n}</span>`:'');
   return info+flagsOf(c).map(f=>NEWB[f]?NEWB[f](c):f==='rider_late'?'<span class="b b-rider">🛵 Rider late</span>':f==='rider_pickup'?'<span class="b b-nr">⏱ Waiting after ready</span>':f==='mart_suspect'?'<span class="b b-mart">🚨 Fake ready suspect</span>'+prevRiderNote(c):f==='re_delivery'?'<span class="b b-ok">📦 Re-delivery</span>':f==='undispatched'?udBadge(c):'<span class="b b-nr">⏳ Late preparation</span>'+prevRiderNote(c)).join('');
@@ -352,6 +353,7 @@ function colsOf(c){
   if(c.fake_pickup_at) o.r+=`<span class="b b-mart" title="Picked Up was pressed far from the mart">🕵 Fake pickup suspect · ${c.dp_m} m</span>`;
   if(c.slow_leave_at) o.r+=`<span class="b b-rider" title="Picked Up → Left Pickup took long">🐢 Slow to leave · ${fix1(c.sl_min)}m</span>`;
   if(c.slow_drop_at) o.r+=`<span class="b b-rider" title="Left Pickup → Near Dropoff took long">🐢 Slow to drop-off · ${fix1(c.sd_min)}m</span>`;
+  if(c.slow_complete_at) o.r+=`<span class="b b-rider" title="At Near Dropoff for long without Completed">🐢 Slow to complete · ${fix1(c.sc_min)}m</span>`;
   if(c.long_dispatch_at) o.i+=`<span class="b b-ok" title="The order waited in the queue before a rider accepted it: not enough riders">🕐 Long-dispatch · ${fix1(c.qw_min)}m</span>`;
   if(c.mart_suspect_at) o.m+='<span class="b b-mart">🚨 Fake ready suspect</span>'+prevRiderNote(c);
   if(c.mart_not_ready_at) o.m+='<span class="b b-nr">⏳ Late preparation</span>'+prevRiderNote(c);
@@ -445,24 +447,24 @@ function riderStats(f){
   const m={};
   S.riders.forEach(r=>{
     if(f.fleet && r.fleet!==f.fleet) return;
-    const x=m[r.courier]||(m[r.courier]={courier:r.courier,fleet:r.fleet||'',n_fp:0,n_sl:0,n_sd:0,picked:0,n_pd:0,sum_pd:0,max_pd:0,n_over:0,n_drop:0,held_drop:0,n_excl:0,n_dmart:0,n_ns:0});
-    if(!x.fleet&&r.fleet) x.fleet=r.fleet; x.n_fp+=(r.n_fp||0); x.n_sl+=(r.n_sl||0); x.n_sd+=(r.n_sd||0);
+    const x=m[r.courier]||(m[r.courier]={courier:r.courier,fleet:r.fleet||'',n_fp:0,n_sl:0,n_sd:0,n_sc:0,picked:0,n_pd:0,sum_pd:0,max_pd:0,n_over:0,n_drop:0,held_drop:0,n_excl:0,n_dmart:0,n_ns:0});
+    if(!x.fleet&&r.fleet) x.fleet=r.fleet; x.n_fp+=(r.n_fp||0); x.n_sl+=(r.n_sl||0); x.n_sd+=(r.n_sd||0); x.n_sc+=(r.n_sc||0);
     x.n_excl+=(r.n_excl||0); x.n_dmart+=(r.n_dmart||0); x.n_ns+=(r.n_ns||0); x.n_drop+=(r.n_drop||0); x.held_drop+=(r.held_drop||0);
     x.picked+=r.picked; x.n_pd+=r.n_pd; x.sum_pd+=r.sum_pd; x.max_pd=Math.max(x.max_pd,r.max_pd); x.n_over+=r.n_over;
   });
   // lost orders are counted from the cases with the CURRENT rules (so a rule change applies to past orders too, and the numbers match the drill-down list)
   Object.keys(m).forEach(k=>{ m[k].n_drop=0; m[k].held_drop=0; });
-  S.cases.forEach(c=>dropsOf(c).forEach(d=>{ if(f.fleet && c.fleet!==f.fleet) return; if(dropWho(d)!=='r'||!d.n) return; const x=m[d.n]||(m[d.n]={courier:d.n,fleet:'',n_fp:0,n_sl:0,n_sd:0,picked:0,n_pd:0,sum_pd:0,max_pd:0,n_over:0,n_drop:0,held_drop:0,n_excl:0,n_dmart:0,n_ns:0}); x.n_drop++; x.held_drop+=Number(d.h)||0; }));
+  S.cases.forEach(c=>dropsOf(c).forEach(d=>{ if(f.fleet && c.fleet!==f.fleet) return; if(dropWho(d)!=='r'||!d.n) return; const x=m[d.n]||(m[d.n]={courier:d.n,fleet:'',n_fp:0,n_sl:0,n_sd:0,n_sc:0,picked:0,n_pd:0,sum_pd:0,max_pd:0,n_over:0,n_drop:0,held_drop:0,n_excl:0,n_dmart:0,n_ns:0}); x.n_drop++; x.held_drop+=Number(d.h)||0; }));
   return Object.keys(m).map(k=>{ const x=m[k]; x.avgPd=x.n_pd?x.sum_pd/x.n_pd:null; x.overPct=x.n_pd?x.n_over/x.n_pd*100:null; return x; });
 }
-const RIDER_COLS=[['courier','RIDER',0],['fleet','FLEET',0],['picked','ORDERS',1],['avgPd','AVG PICKUP DELAY (CAPTAIN-CONFIRMED)',1],['max_pd','MAX',1],['n_over','OVER LIMIT',1],['overPct','OVER %',1],['n_drop','LOST ORDERS (RIDER-CAUSED)',1],['n_ns','NOT SEEN',1],['held_drop','HELD BEFORE LOSING (min)',1],['n_excl','NOT COUNTED (READY TOO EARLY)',1],['n_fp','FAKE PICKUP',1],['n_sl','SLOW TO LEAVE',1],['n_sd','SLOW TO DROP-OFF',1]];
+const RIDER_COLS=[['courier','RIDER',0],['fleet','FLEET',0],['picked','ORDERS',1],['avgPd','AVG PICKUP DELAY (CAPTAIN-CONFIRMED)',1],['max_pd','MAX',1],['n_over','OVER LIMIT',1],['overPct','OVER %',1],['n_drop','LOST ORDERS (RIDER-CAUSED)',1],['n_ns','NOT SEEN',1],['held_drop','HELD BEFORE LOSING (min)',1],['n_excl','NOT COUNTED (READY TOO EARLY)',1],['n_fp','FAKE PICKUP',1],['n_sl','SLOW TO LEAVE',1],['n_sd','SLOW TO DROP-OFF',1],['n_sc','SLOW TO COMPLETE',1]];
 function renderRiders(f){
-  let rows=riderStats(f).filter(x=>x.picked||x.n_drop||x.n_ns||x.n_fp||x.n_sl||x.n_sd);
+  let rows=riderStats(f).filter(x=>x.picked||x.n_drop||x.n_ns||x.n_fp||x.n_sl||x.n_sd||x.n_sc);
   const q=(f.q||'').toLowerCase().trim(); if(q) rows=rows.filter(x=>x.courier.toLowerCase().includes(q));
   const {k,d}=S.rSort;
   rows.sort((a,b)=>{ const av=a[k]==null?-1:a[k], bv=b[k]==null?-1:b[k]; return (typeof av==='string'?av.localeCompare(bv):av-bv)*d; });
   $('t-riders').innerHTML = rows.length ? `<thead><tr>${RIDER_COLS.map(([key,l,n])=>`<th class="${n?'num':''}" onclick="sortRiders('${key}')">${l}${S.rSort.k===key?(S.rSort.d<0?' ▾':' ▴'):''}</th>`).join('')}</tr></thead><tbody>${
-    rows.slice(0,300).map(x=>`<tr><td>${esc(x.courier)}</td><td>${fleetLbl(x.fleet)}</td><td class="num">${x.picked}</td><td class="num ${x.avgPd>=S.cfg.T_PU?'red':''}">${x.avgPd==null?'—':fix1(x.avgPd)+' min'}</td><td class="num">${x.n_pd?fix1(x.max_pd)+' min':'—'}</td><td class="num ${x.n_over?'red':'muted'}">${x.n_over}</td><td class="num">${x.overPct==null?'—':fix1(x.overPct)+'%'}</td><td class="num ${x.n_drop?'red lk':'muted'}" ${x.n_drop?`data-lost="${esc(x.courier)}" title="Click to see these orders"`:''}>${x.n_drop}</td><td class="num ${x.n_ns?'red lk':'muted'}" ${x.n_ns?`data-ns="${esc(x.courier)}" `:''}title="Order offered but never opened: auto-accept off / no internet / not taking orders. Click to see the orders">${x.n_ns}</td><td class="num">${x.n_drop?fix1(x.held_drop):'—'}</td><td class="num ${x.n_excl?'':'muted'}">${x.n_excl}</td><td class="num ${x.n_fp?'red':'muted'}">${x.n_fp}</td><td class="num ${x.n_sl?'red':'muted'}">${x.n_sl}</td><td class="num ${x.n_sd?'red':'muted'}">${x.n_sd}</td></tr>`).join('')}</tbody>`
+    rows.slice(0,300).map(x=>`<tr><td>${esc(x.courier)}</td><td>${fleetLbl(x.fleet)}</td><td class="num">${x.picked}</td><td class="num ${x.avgPd>=S.cfg.T_PU?'red':''}">${x.avgPd==null?'—':fix1(x.avgPd)+' min'}</td><td class="num">${x.n_pd?fix1(x.max_pd)+' min':'—'}</td><td class="num ${x.n_over?'red':'muted'}">${x.n_over}</td><td class="num">${x.overPct==null?'—':fix1(x.overPct)+'%'}</td><td class="num ${x.n_drop?'red lk':'muted'}" ${x.n_drop?`data-lost="${esc(x.courier)}" title="Click to see these orders"`:''}>${x.n_drop}</td><td class="num ${x.n_ns?'red lk':'muted'}" ${x.n_ns?`data-ns="${esc(x.courier)}" `:''}title="Order offered but never opened: auto-accept off / no internet / not taking orders. Click to see the orders">${x.n_ns}</td><td class="num">${x.n_drop?fix1(x.held_drop):'—'}</td><td class="num ${x.n_excl?'':'muted'}">${x.n_excl}</td><td class="num ${x.n_fp?'red':'muted'}">${x.n_fp}</td><td class="num ${x.n_sl?'red':'muted'}">${x.n_sl}</td><td class="num ${x.n_sd?'red':'muted'}">${x.n_sd}</td><td class="num ${x.n_sc?'red':'muted'}">${x.n_sc}</td></tr>`).join('')}</tbody>`
     : '<tbody><tr><td class="empty">No rider data for this period yet (needs orders with a known food-ready time and arrival time).</td></tr></tbody>';
 }
 function hourOf(ms){ return Math.floor(ms/3600000)*3600000; }
@@ -585,8 +587,8 @@ function exportXlsx(){
 
 // ── SETTINGS (super admin) ───────────────────────────────
 const FLEET_DEF={
-  r:{T_ACC:5,T_NP:4,T_NR:5,T_PU:3,T_LG:8,T_RG:3,D_FP:200,T_LD:10,T_SL:8,T_SD:20},
-  h:{T_ACC:3,T_NP:3,T_NR:5,T_PU:3,T_LG:8,T_RG:1,D_FP:200,T_LD:8,T_SL:8,T_SD:15}};
+  r:{T_ACC:5,T_NP:4,T_NR:5,T_PU:3,T_LG:8,T_RG:3,D_FP:200,T_LD:10,T_SL:8,T_SD:15,T_SC:5},
+  h:{T_ACC:3,T_NP:3,T_NR:5,T_PU:3,T_LG:8,T_RG:1,D_FP:200,T_LD:8,T_SL:8,T_SD:10,T_SC:5}};
 const THR_ROWS=[
   ['T_ACC','Rider late, when Hurrier gave no arrival estimate: minutes since he accepted'],
   ['T_RG','Rider late: grace after Hurrier\'s estimated arrival (minutes)'],
@@ -597,6 +599,7 @@ const THR_ROWS=[
   ['D_FP','Fake pickup: Picked Up pressed farther than this from the mart (METERS)'],
   ['T_SL','Slow to leave: Picked Up → Left Pickup longer than this'],
   ['T_SD','Slow to drop-off: Left Pickup → Near Dropoff longer than this'],
+  ['T_SC','Slow to complete: at Near Dropoff (at the customer) without pressing Completed longer than this'],
   ['T_LD','Long-dispatch: the order waited in the queue longer than this before a rider accepted']];
 function fleetCfg(f){ const c=(S.cfg&&S.cfg[f==='h'?'H':'R'])||{}; return Object.assign({},FLEET_DEF[f],c); }
 function openSettings(){
@@ -774,7 +777,7 @@ function readRules(){
 })();
 
 // ── Column help: every header AND every cell of the tables shows an explanation on hover (long-press on phones) ──
-const COL_HELP={'FLEET':'Hybrid = T-Mart dedicated riders who wait at the mart. Regular = every other rider.','HOUR (CAIRO)':'The hour the order entered the queue (long-dispatch) or disappeared (not picked up), Cairo time.','LONG-DISPATCH ORDERS':'Orders that waited in the queue longer than the limit before a rider accepted them.','WORST WAIT (MIN)':'The longest queue wait among those orders.','NOT PICKED UP':'Orders we were following that disappeared from Hurrier without a Picked Up.','FAKE PICKUP':'Times Picked Up was pressed far from the mart.','SLOW TO LEAVE':'Times the rider stayed long near the mart after Picked Up (until Left Pickup).','SLOW TO DROP-OFF':'Times Left Pickup → Near Dropoff took longer than the limit.',
+const COL_HELP={'FLEET':'Hybrid = T-Mart dedicated riders who wait at the mart. Regular = every other rider.','HOUR (CAIRO)':'The hour the order entered the queue (long-dispatch) or disappeared (not picked up), Cairo time.','LONG-DISPATCH ORDERS':'Orders that waited in the queue longer than the limit before a rider accepted them.','WORST WAIT (MIN)':'The longest queue wait among those orders.','NOT PICKED UP':'Orders we were following that disappeared from Hurrier without a Picked Up.','FAKE PICKUP':'Times Picked Up was pressed far from the mart.','SLOW TO LEAVE':'Times the rider stayed long near the mart after Picked Up (until Left Pickup).','SLOW TO DROP-OFF':'Times Left Pickup → Near Dropoff took longer than the limit.','SLOW TO COMPLETE':'Times the rider stayed at Near Dropoff (at the customer) longer than the limit without pressing Completed.',
  'MART':'The mart (vendor).','PICKED':'Orders picked up in the selected period.',
  'AVG WAIT AT MART':'Average time riders waited at the mart: from arrival (Near Pickup) to Picked Up.',
  'MAX WAIT':'Longest wait at the mart (arrival to Picked Up) in the period.',
